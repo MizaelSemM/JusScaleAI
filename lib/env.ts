@@ -29,6 +29,11 @@ const envSchema = z
       .min(1)
       .default("JusScale AI <onboarding@resend.dev>"),
     NEXT_PHASE: z.string().optional(),
+    // Sentry — opcionais. Sem SENTRY_DSN o SDK fica desligado e o build passa.
+    SENTRY_DSN: z.string().optional(),
+    SENTRY_ORG: z.string().optional(),
+    SENTRY_PROJECT: z.string().optional(),
+    SENTRY_AUTH_TOKEN: z.string().optional(),
   })
   .superRefine((value, ctx) => {
     const isBuildPhase = value.NEXT_PHASE === "phase-production-build";
