@@ -6,12 +6,13 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ## Decisões fechadas
 
-- **19/12/2026** — Decisões do scaffold da Tarefa 001, parte A registradas em `.notes/000-decisoes-tecnicas.md`.
+- **19/12/2026** — Decisões do scaffold (Tarefa 001, parte A) registradas em `.notes/000-decisoes-tecnicas.md`.
+- **19/12/2026** — Decisões de env/Prisma/Postgres local (Tarefa 001, parte B) registradas em `.notes/000-decisoes-tecnicas.md`.
 - Decisões de produto da seção 17 do PRD (D-01 a D-13): pendentes.
 
 ## Em Progresso
 
-- [ ] **001 · Fundação — setup** — Parte A (scaffold) concluída em 19/12/2026; Parte B pendente.
+- [ ] **001 · Fundação — setup** — Partes A (scaffold) e B (env, Prisma e Postgres local) concluídas em 19/12/2026; Parte C (demais itens da Fase 1) pendente.
 
 ## Aguardando terceiros
 
@@ -21,7 +22,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ### Fase 1 · Fundação
 
-- [ ] 001-fundacao-setup (em andamento — Parte A concluída)
+- [ ] 001-fundacao-setup (em andamento — Partes A e B concluídas)
 - [ ] 002-auth-multitenant
 
 ### Fase 2 · CRM Jurídico

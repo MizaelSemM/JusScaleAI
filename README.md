@@ -6,7 +6,7 @@ Plataforma SaaS de gestão e automação jurídica com IA para advogados autôno
 
 - **App:** Next.js 16 (App Router), React 19, TypeScript
 - **UI:** Tailwind CSS 4, shadcn/ui, lucide-react
-- **Banco:** PostgreSQL (Supabase) + Prisma 7
+- **Banco:** PostgreSQL (Supabase) + Prisma 7 + `@prisma/adapter-pg`/`pg`
 - **Validação:** Zod 4
 - **Auth:** Better Auth
 - **Testes:** Vitest (unitários e integração) + Playwright (e2e)
@@ -17,29 +17,42 @@ Plataforma SaaS de gestão e automação jurídica com IA para advogados autôno
 ```text
 app/            rotas e telas; grupos (auth)/, (app)/, (marketing)/ e coleta/[token]/ pública
 components/     UI compartilhada — ui/ (shadcn), brand, nav, layout
-lib/            infra e utilitários puros — schemas/, storage/, ai/
+lib/            infra e utilitários puros — env.ts (Zod), prisma.ts, schemas/, storage/, ai/
 server/         regras de negócio — services/ por domínio
 prisma/         schema, migrations e seed
 tests/          testes unitários (unit/) e de integração (integration/)
 e2e/            testes Playwright
 .notes/         planejamento, decisões, tarefas e backlog
 .github/        workflows de CI
+docker-compose.yml  Postgres local para desenvolvimento e testes
 AGENTS.md       regras para agentes e contribuidores
 PRD.md          fonte de verdade do produto
 ```
 
+## Ambiente e banco
+
+1. Copie `.env.example` para `.env` e ajuste os valores.
+2. Suba o Postgres local: `docker compose up -d`.
+3. Aplique as migrations: `npm run db:deploy` (ou `npm run db:migrate` ao criar uma nova migration).
+
+As variáveis de ambiente são validadas por Zod em `lib/env.ts`; a validação falha rapidamente no boot do servidor.
+
 ## Scripts
 
-| Script                  | Descrição                                      |
-| ----------------------- | ---------------------------------------------- |
-| `npm run dev`           | Inicia o servidor de desenvolvimento           |
-| `npm run build`         | Gera a build de produção                       |
-| `npm run start`         | Inicia o servidor de produção                  |
-| `npm run lint`          | Executa o ESLint                               |
-| `npm run typecheck`     | Gera tipos do Next (`next typegen`) e checa TS |
-| `npm run format`        | Formata os arquivos com Prettier               |
-| `npm run format:check`  | Verifica a formatação com Prettier             |
-| `npm run test`          | Executa os testes unitários com Vitest         |
-| `npm run test:watch`    | Executa o Vitest em modo watch                 |
-| `npm run test:coverage` | Executa os testes com relatório de cobertura   |
-| `npm run e2e`           | Executa os testes end-to-end com Playwright    |
+| Script                  | Descrição                                                        |
+| ----------------------- | ---------------------------------------------------------------- |
+| `npm run dev`           | Inicia o servidor de desenvolvimento                             |
+| `npm run build`         | Gera a build de produção                                         |
+| `npm run start`         | Inicia o servidor de produção                                    |
+| `npm run lint`          | Executa o ESLint                                                 |
+| `npm run typecheck`     | Gera tipos do Next (`next typegen`) e checa TypeScript           |
+| `npm run format`        | Formata os arquivos com Prettier                                 |
+| `npm run format:check`  | Verifica a formatação com Prettier                               |
+| `npm run test`          | Executa os testes unitários com Vitest                           |
+| `npm run test:watch`    | Executa o Vitest em modo watch                                   |
+| `npm run test:coverage` | Executa os testes com relatório de cobertura                     |
+| `npm run e2e`           | Executa os testes end-to-end com Playwright                      |
+| `npm run db:migrate`    | Cria migration (`migrate dev --create-only`) e aplica (`deploy`) |
+| `npm run db:deploy`     | Aplica as migrations pendentes                                   |
+| `npm run db:seed`       | Executa o seed (`prisma/seed.ts`)                                |
+| `npm run db:studio`     | Abre o Prisma Studio                                             |
