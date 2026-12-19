@@ -44,6 +44,19 @@ describe("lib/env", () => {
     );
   });
 
+  it("permite build de produção sem RESEND_API_KEY (validação ocorre no runtime)", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "production",
+      NEXT_PHASE: "phase-production-build",
+    });
+
+    const { env } = await import("@/lib/env");
+
+    expect(env.NODE_ENV).toBe("production");
+    expect(env.RESEND_API_KEY).toBeUndefined();
+  });
+
   it("rejeita URL de banco que não seja PostgreSQL", async () => {
     stubEnv({
       ...validEnv,

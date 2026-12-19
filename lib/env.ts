@@ -23,9 +23,21 @@ const envSchema = z
       (value) => (value === "" ? undefined : value),
       z.string().trim().min(1).optional(),
     ),
+    EMAIL_FROM: z
+      .string()
+      .trim()
+      .min(1)
+      .default("JusScale AI <onboarding@resend.dev>"),
+    NEXT_PHASE: z.string().optional(),
   })
   .superRefine((value, ctx) => {
-    if (value.NODE_ENV === "production" && !value.RESEND_API_KEY) {
+    const isBuildPhase = value.NEXT_PHASE === "phase-production-build";
+
+    if (
+      value.NODE_ENV === "production" &&
+      !value.RESEND_API_KEY &&
+      !isBuildPhase
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["RESEND_API_KEY"],
