@@ -47,3 +47,8 @@ export type Organization = Prisma.OrganizationModel
  * 
  */
 export type Membership = Prisma.MembershipModel
+/**
+ * Model Client
+ * 
+ */
+export type Client = Prisma.ClientModel

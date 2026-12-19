@@ -7,6 +7,40 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
+  {
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    ignores: ["lib/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          property: "$queryRaw",
+          message:
+            "SQL cru é proibido fora de lib/. Use tenantDb() para dados de escritório.",
+        },
+        {
+          property: "$queryRawUnsafe",
+          message:
+            "SQL cru é proibido fora de lib/. Use tenantDb() para dados de escritório.",
+        },
+        {
+          property: "$queryRawTyped",
+          message:
+            "SQL cru é proibido fora de lib/. Use tenantDb() para dados de escritório.",
+        },
+        {
+          property: "$executeRaw",
+          message:
+            "SQL cru é proibido fora de lib/. Use tenantDb() para dados de escritório.",
+        },
+        {
+          property: "$executeRawUnsafe",
+          message:
+            "SQL cru é proibido fora de lib/. Use tenantDb() para dados de escritório.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

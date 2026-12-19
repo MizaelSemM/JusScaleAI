@@ -101,3 +101,12 @@ model Membership {
   @@index([organizationId])
   @@map("memberships")
 }
+
+model Client {
+  id             String @id @default(cuid())
+  organizationId String @map("organization_id")
+  name           String
+
+  @@index([organizationId])
+  @@map("clients")
+}

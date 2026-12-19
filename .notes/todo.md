@@ -9,12 +9,13 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - **19/12/2026** — Decisões do scaffold (Tarefa 001, parte A) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **19/12/2026** — Decisões de env/Prisma/Postgres local (Tarefa 001, parte B) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **19/12/2026** — Decisões de auth/multi-tenant (Tarefa 002, parte A) registradas em `.notes/000-decisoes-tecnicas.md`.
+- **19/12/2026** — Decisões de `tenantDb()`/isolamento multi-tenant (Tarefa 002, parte B) registradas em `.notes/000-decisoes-tecnicas.md`.
 - Decisões de produto da seção 17 do PRD (D-01 a D-13): pendentes.
 
 ## Em Progresso
 
 - [ ] **001 · Fundação — setup** — Partes A (scaffold) e B (env, Prisma e Postgres local) concluídas em 19/12/2026; Parte C (demais itens da Fase 1) pendente.
-- [ ] **002 · Auth e multi-tenant** — Parte A (Better Auth, cadastro transacional, telas, proxy, sessão/RBAC, painel e testes) concluída em 19/12/2026; Parte B (`tenantDb()`/isolamento e demais itens) pendente.
+- [ ] **002 · Auth e multi-tenant** — Partes A (Better Auth, cadastro transacional, telas, proxy, sessão/RBAC, painel e testes) e B (`tenant-context`, `tenantDb()`, `withSession`/`withAdmin`, ESLint contra SQL cru, model `Client` mínimo, testes de isolamento e teste estrutural do schema) concluídas em 19/12/2026; pendências da Fase 1 (CI, Sentry e preview na Vercel) seguem no backlog.
 
 ## Aguardando terceiros
 
@@ -25,7 +26,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 ### Fase 1 · Fundação
 
 - [ ] 001-fundacao-setup (em andamento — Partes A e B concluídas)
-- [ ] 002-auth-multitenant (em andamento — Parte A concluída)
+- [ ] 002-auth-multitenant (em andamento — Partes A e B concluídas; faltam itens de CI/Sentry/preview da Fase 1)
 
 ### Fase 2 · CRM Jurídico
 
