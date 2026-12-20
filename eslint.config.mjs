@@ -41,6 +41,40 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    ignores: [
+      "lib/prisma.ts",
+      "lib/auth.ts",
+      "lib/tenant-prisma.ts",
+      "lib/session.ts",
+      "server/services/signup.ts",
+      "prisma/seed.ts",
+      "prisma.config.ts",
+      "tests/**",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@/lib/prisma",
+                "@/lib/prisma/*",
+                "**/lib/prisma",
+                "**/lib/prisma/*",
+                "./prisma",
+                "../prisma",
+              ],
+              message:
+                "Acesso a prismaBase é restrito ao allowlist de sistema/infraestrutura. Use tenantDb() em serviços e Server Actions.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

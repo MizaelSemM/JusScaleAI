@@ -19,3 +19,12 @@ export class ForbiddenError extends DomainError {
     super(message, "FORBIDDEN");
   }
 }
+
+export class MissingOrganizationSelectionError extends DomainError {
+  constructor() {
+    super(
+      "Selecione uma organização para continuar.",
+      "MISSING_ORGANIZATION_SELECTION",
+    );
+  }
+}

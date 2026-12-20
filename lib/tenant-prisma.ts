@@ -1,6 +1,17 @@
 import { Prisma } from "./generated/prisma/client";
 import { prismaBase } from "./prisma";
 import { requireTenantContext } from "./tenant-context";
+import {
+  assertSafeTenantOperation,
+  readRuntimeDataModel,
+} from "./tenant-relations";
+
+export {
+  NestedTenantWriteError,
+  OrganizationReassignmentError,
+  TenantRelationMetadataError,
+  UnsupportedTenantRelationFilterError,
+} from "./tenant-relations";
 
 const ORGANIZATION_FIELD = "organizationId";
 
@@ -100,6 +111,16 @@ const tenantExtension = Prisma.defineExtension({
         }
 
         const currentArgs = (args ?? {}) as TenantQueryArgs;
+
+        assertSafeTenantOperation({
+          runtimeDataModel: readRuntimeDataModel(prismaBase),
+          model,
+          operation,
+          data: currentArgs.data,
+          create: currentArgs.create,
+          update: currentArgs.update,
+          where: currentArgs.where,
+        });
 
         if (FILTER_OPERATIONS.has(operation)) {
           const nextArgs: TenantQueryArgs = {
