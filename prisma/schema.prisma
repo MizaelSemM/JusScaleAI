@@ -32,6 +32,14 @@ enum MatterStatus {
   @@map("matter_status")
 }
 
+enum FormStatus {
+  RASCUNHO
+  PUBLICADO
+  ARQUIVADO
+
+  @@map("form_status")
+}
+
 model User {
   id            String       @id @default(cuid())
   name          String
@@ -158,6 +166,42 @@ model Matter {
   @@index([organizationId, clientId])
   @@index([organizationId, status])
   @@map("atendimentos")
+}
+
+model Form {
+  id              String        @id @default(cuid())
+  organizationId  String        @map("organization_id")
+  name            String
+  description     String?
+  area            String?
+  status          FormStatus    @default(RASCUNHO)
+  currentVersion  Int           @default(0) @map("current_version")
+  draftDefinition Json          @map("draft_definition")
+  archivedAt      DateTime?     @map("archived_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  versions        FormVersion[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, status])
+  @@map("forms")
+}
+
+model FormVersion {
+  id                String   @id @default(cuid())
+  organizationId    String   @map("organization_id")
+  formId            String   @map("form_id")
+  version           Int
+  definition        Json
+  publishedAt       DateTime @default(now()) @map("published_at")
+  publishedByUserId String   @map("published_by_user_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  form              Form     @relation(fields: [formId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([formId, version])
+  @@index([organizationId, formId])
+  @@map("form_versions")
 }
 
 model AuditLog {

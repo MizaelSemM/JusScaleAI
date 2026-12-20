@@ -199,6 +199,7 @@ async function AuditoriaContent({
                     <option value="all">Todas</option>
                     <option value="client">Clientes</option>
                     <option value="matter">Atendimentos</option>
+                    <option value="form">Formulários</option>
                   </select>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -273,7 +274,11 @@ async function AuditoriaContent({
                       ? buildPath(`/atendimentos/${log.entityId}`, {
                           org: organizationId,
                         })
-                      : null;
+                      : log.entityType === "form"
+                        ? buildPath(`/formularios/${log.entityId}`, {
+                            org: organizationId,
+                          })
+                        : null;
                 const metadataLabel = formatStatusMetadata(log.metadata);
 
                 return (

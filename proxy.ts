@@ -16,6 +16,7 @@ export const config = {
     "/dashboard/:path*",
     "/clientes/:path*",
     "/atendimentos/:path*",
+    "/formularios/:path*",
     "/auditoria/:path*",
   ],
 };

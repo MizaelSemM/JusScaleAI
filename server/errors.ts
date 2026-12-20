@@ -84,3 +84,36 @@ export class AuditError extends DomainError {
     super("Não foi possível registrar a auditoria.", "AUDIT_ERROR");
   }
 }
+
+export class FormNotFoundError extends DomainError {
+  constructor() {
+    super("Formulário não encontrado.", "FORM_NOT_FOUND");
+  }
+}
+
+export class FormArchivedError extends DomainError {
+  constructor() {
+    super("Formulário arquivado não pode ser alterado.", "FORM_ARCHIVED");
+  }
+}
+
+export class FormAlreadyPublishedError extends DomainError {
+  constructor() {
+    super("Este formulário já está publicado.", "FORM_ALREADY_PUBLISHED");
+  }
+}
+
+export class FormWithoutFieldsError extends DomainError {
+  constructor() {
+    super(
+      "Adicione ao menos um campo antes de publicar o formulário.",
+      "FORM_WITHOUT_FIELDS",
+    );
+  }
+}
+
+export class InvalidFormDefinitionError extends DomainError {
+  constructor() {
+    super("A definição do formulário é inválida.", "INVALID_FORM_DEFINITION");
+  }
+}

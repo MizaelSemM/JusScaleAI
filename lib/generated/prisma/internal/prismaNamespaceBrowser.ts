@@ -59,6 +59,8 @@ export const ModelName = {
   Membership: 'Membership',
   Client: 'Client',
   Matter: 'Matter',
+  Form: 'Form',
+  FormVersion: 'FormVersion',
   AuditLog: 'AuditLog'
 } as const
 
@@ -193,6 +195,37 @@ export const MatterScalarFieldEnum = {
 export type MatterScalarFieldEnum = (typeof MatterScalarFieldEnum)[keyof typeof MatterScalarFieldEnum]
 
 
+export const FormScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  description: 'description',
+  area: 'area',
+  status: 'status',
+  currentVersion: 'currentVersion',
+  draftDefinition: 'draftDefinition',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FormScalarFieldEnum = (typeof FormScalarFieldEnum)[keyof typeof FormScalarFieldEnum]
+
+
+export const FormVersionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  formId: 'formId',
+  version: 'version',
+  definition: 'definition',
+  publishedAt: 'publishedAt',
+  publishedByUserId: 'publishedByUserId',
+  createdAt: 'createdAt'
+} as const
+
+export type FormVersionScalarFieldEnum = (typeof FormVersionScalarFieldEnum)[keyof typeof FormVersionScalarFieldEnum]
+
+
 export const AuditLogScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -215,6 +248,13 @@ export const SortOrder = {
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const NullableJsonNullValueInput = {

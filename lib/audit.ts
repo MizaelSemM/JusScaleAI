@@ -1,4 +1,4 @@
-export const AUDIT_ENTITY_TYPES = ["client", "matter"] as const;
+export const AUDIT_ENTITY_TYPES = ["client", "matter", "form"] as const;
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 
@@ -11,6 +11,10 @@ export const AUDIT_ACTIONS = [
   "matter.updated",
   "matter.status_changed",
   "matter.archived",
+  "form.created",
+  "form.updated",
+  "form.published",
+  "form.archived",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -18,6 +22,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const AUDIT_ENTITY_TYPE_LABELS: Record<AuditEntityType, string> = {
   client: "Cliente",
   matter: "Atendimento",
+  form: "Formulário",
 };
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -29,6 +34,10 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   "matter.updated": "Atendimento atualizado",
   "matter.status_changed": "Status do atendimento alterado",
   "matter.archived": "Atendimento arquivado",
+  "form.created": "Formulário criado",
+  "form.updated": "Formulário atualizado",
+  "form.published": "Formulário publicado",
+  "form.archived": "Formulário arquivado",
 };
 
 export const AUDIT_ENTITY_FIELDS = {
@@ -50,6 +59,7 @@ export const AUDIT_ENTITY_FIELDS = {
     "closedAt",
     "archivedAt",
   ],
+  form: ["name", "description", "area", "status"],
 } as const satisfies Record<AuditEntityType, readonly string[]>;
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {

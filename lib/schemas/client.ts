@@ -92,6 +92,30 @@ export function formatCnpj(value: string): string {
   return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
 }
 
+export function normalizePhoneNumber(value: string): string | null {
+  if (!/^[\d\s()+\-.]+$/.test(value)) {
+    return null;
+  }
+
+  let digits = value.replace(/\D/g, "");
+
+  if (
+    (digits.length === 12 || digits.length === 13) &&
+    digits.startsWith("55")
+  ) {
+    digits = digits.slice(2);
+  }
+
+  if (
+    (digits.length !== 10 && digits.length !== 11) ||
+    /^(\d)\1+$/.test(digits)
+  ) {
+    return null;
+  }
+
+  return digits;
+}
+
 export function formatClientDocument(
   personType: "FISICA" | "JURIDICA",
   document: string | null | undefined,
@@ -133,7 +157,9 @@ const optionalPhoneField = z.preprocess(
     .trim()
     .max(30, "O telefone deve ter no máximo 30 caracteres.")
     .transform((value, ctx) => {
-      if (!/^[\d\s()+\-.]+$/.test(value)) {
+      const phone = normalizePhoneNumber(value);
+
+      if (!phone) {
         ctx.addIssue({
           code: "custom",
           message: "Informe um telefone válido com DDD.",
@@ -141,27 +167,7 @@ const optionalPhoneField = z.preprocess(
         return z.NEVER;
       }
 
-      let digits = value.replace(/\D/g, "");
-
-      if (
-        (digits.length === 12 || digits.length === 13) &&
-        digits.startsWith("55")
-      ) {
-        digits = digits.slice(2);
-      }
-
-      if (
-        (digits.length !== 10 && digits.length !== 11) ||
-        /^(\d)\1+$/.test(digits)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Informe um telefone válido com DDD.",
-        });
-        return z.NEVER;
-      }
-
-      return digits;
+      return phone;
     })
     .nullable(),
 );

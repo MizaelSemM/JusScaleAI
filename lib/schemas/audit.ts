@@ -10,6 +10,7 @@ import { matterStatusSchema } from "@/lib/schemas/matter";
 const AUDIT_FIELD_VALUES = [
   ...AUDIT_ENTITY_FIELDS.client,
   ...AUDIT_ENTITY_FIELDS.matter,
+  ...AUDIT_ENTITY_FIELDS.form,
 ] as const;
 
 const auditFieldSchema = z.enum(AUDIT_FIELD_VALUES, {

@@ -16,6 +16,7 @@ describe("proxy", () => {
     expect(config.matcher).toContain("/dashboard/:path*");
     expect(config.matcher).toContain("/clientes/:path*");
     expect(config.matcher).toContain("/atendimentos/:path*");
+    expect(config.matcher).toContain("/formularios/:path*");
     expect(config.matcher).toContain("/auditoria/:path*");
   });
 

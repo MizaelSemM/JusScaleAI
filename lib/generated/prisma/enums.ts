@@ -35,3 +35,12 @@ export const MatterStatus = {
 } as const
 
 export type MatterStatus = (typeof MatterStatus)[keyof typeof MatterStatus]
+
+
+export const FormStatus = {
+  RASCUNHO: 'RASCUNHO',
+  PUBLICADO: 'PUBLICADO',
+  ARQUIVADO: 'ARQUIVADO'
+} as const
+
+export type FormStatus = (typeof FormStatus)[keyof typeof FormStatus]

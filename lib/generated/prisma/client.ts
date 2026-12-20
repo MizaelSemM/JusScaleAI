@@ -82,6 +82,16 @@ export type Client = Prisma.ClientModel
  */
 export type Matter = Prisma.MatterModel
 /**
+ * Model Form
+ * 
+ */
+export type Form = Prisma.FormModel
+/**
+ * Model FormVersion
+ * 
+ */
+export type FormVersion = Prisma.FormVersionModel
+/**
  * Model AuditLog
  * 
  */

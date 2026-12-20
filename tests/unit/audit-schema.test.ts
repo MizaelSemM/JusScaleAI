@@ -99,6 +99,69 @@ describe("schema de auditoria — recordAuditSchema", () => {
     expect(parsed.requestId).toBe("req-2026.12:01");
   });
 
+  it("aceita ações de formulário somente com campos de cabeçalho", () => {
+    const parsed = recordAuditSchema.parse({
+      entityType: "form",
+      entityId: "form-1",
+      action: "form.updated",
+      changedFields: ["name", "description", "area", "status"],
+    });
+
+    expect(parsed.changedFields).toEqual([
+      "name",
+      "description",
+      "area",
+      "status",
+    ]);
+    expect(parsed.metadata).toBeUndefined();
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "form",
+        entityId: "form-1",
+        action: "form.published",
+        changedFields: ["status"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "form",
+        entityId: "form-1",
+        action: "form.created",
+        changedFields: ["name", "draftDefinition"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "form",
+        entityId: "form-1",
+        action: "form.archived",
+        changedFields: ["status"],
+        metadata: { fromStatus: "PUBLICADO", toStatus: "ARQUIVADO" },
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "form",
+        entityId: "form-1",
+        action: "form.created",
+        changedFields: ["name"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "form",
+        entityId: "form-1",
+        action: "client.created",
+        changedFields: ["name"],
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejeita valores pessoais disfarçados de campos ou metadados", () => {
     const withValueInFields = recordAuditSchema.safeParse({
       entityType: "client",

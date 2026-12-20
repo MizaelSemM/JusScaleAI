@@ -16,6 +16,7 @@ const BASE_NAV_ITEMS = [
   { href: "/dashboard", label: "Painel" },
   { href: "/clientes", label: "Clientes" },
   { href: "/atendimentos", label: "Atendimentos" },
+  { href: "/formularios", label: "Formulários" },
 ];
 
 function canViewAudit(
