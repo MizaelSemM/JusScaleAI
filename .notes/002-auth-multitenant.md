@@ -28,7 +28,7 @@
 - [x] Criar testes de integração de isolamento entre organizações contra Postgres real e teste de `tenantDb()` sem contexto
 - [x] Criar teste estrutural do schema Prisma exigindo `organization_id` em models fora das exceções
 
-**Pendências da Fase 1 (fora desta entrega):** CI (GitHub Actions), Sentry e deploy de preview na Vercel.
+**Pendências da Fase 1 (reconciliadas na parte C de 001-fundacao-setup):** CI (GitHub Actions) concluído em `.github/workflows/ci.yml`; Sentry concluído sem PII (`lib/sentry.ts`, `instrumentation.ts`, `instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, `withSentryConfig` em `next.config.ts`); deploy de preview na Vercel segue em aberto (não implementado nesta tarefa).
 
 ## Testes automatizados
 
@@ -71,3 +71,21 @@
 - ESLint atualizado com `no-restricted-properties` para `$queryRaw`, `$queryRawUnsafe`, `$queryRawTyped`, `$executeRaw` e `$executeRawUnsafe` fora de `lib/`; regra validada manualmente (erro fora de `lib/`, permitido dentro).
 - `vitest.config.mts` carrega `.env` com `dotenv/config` para os testes de integração. `tests/integration/tenant-isolation.test.ts` cobre: falha sem contexto, leitura (findMany/findUnique/findUniqueOrThrow/findFirst/count), edição (update/updateMany, inclusive tentando trocar `organizationId`), exclusão (delete/deleteMany), injeção em create/createMany, upsert, transação, recusa de models de sistema e contextos concorrentes; dados de teste criados com sufixo único e removidos no `afterAll`. `tests/unit/access.test.ts` cobre abertura de contexto e RBAC; `tests/unit/schema-tenant.test.ts` parseia o schema e falha para model fora das exceções sem `organizationId @map("organization_id")`.
 - Verificações finais: `format:check`, `lint`, `typecheck`, `test` (9 arquivos / 45 testes) e `build` passando. Decisões registradas em `.notes/000-decisoes-tecnicas.md`.
+
+---
+
+## 🔄 Atualização (19/12/2026) — Reconciliação de pendências da Fase 1 com a parte C de 001-fundacao-setup
+
+- CI (GitHub Actions) concluído: `.github/workflows/ci.yml` com Node 24, `postgres:17-alpine`, health check `pg_isready`, `npm ci`, `db:deploy`, `format:check`, `lint`, `typecheck`, `test` e `build`. YAML validado. Dispara em push/PR para `main` e `001-fundacao-setup`.
+- Sentry concluído sem PII: `@sentry/nextjs@^11.28.0`, `instrumentation.ts`/`instrumentation-client.ts`/`sentry.server.config.ts`/`sentry.edge.config.ts`, `withSentryConfig` em `next.config.ts`, `dataCollection` tudo desligado (equivalente `sendDefaultPii: false` no SDK v11), `tracesSampleRate: 0`, sem session replay, `beforeSend`/`beforeBreadcrumb` removem `user`, `request.data`, cookies, headers sensíveis, query strings. Sem `SENTRY_DSN` o Sentry fica desligado e o build passa.
+- Deploy de preview na Vercel segue em aberto (não implementado nesta tarefa).
+
+---
+
+## 🔄 Atualização (20/12/2026) — Correção P-02/P-08, P-05 e P-12
+
+- Multi-organização implementada em `lib/session.ts`, `lib/access.ts` e `/dashboard`: `getAuthContext()` lista todas as Memberships; seleção automática apenas com uma organização; multi-org exige organização explícita validada no servidor via Membership (`userId` + `organizationId`); `withSession()`/`withAdmin()` abrem o tenant com a Membership resolvida e `withAdmin()` valida o papel nela; organização inválida/seleção ausente resultam em erro explícito, nunca fallback. Dashboard lê `searchParams.org` no servidor, rejeita organização inválida e exibe seletor sem renderizar contexto errado; `selectOrganizationAction` valida entrada com Zod (`lib/schemas/organization.ts`) e apenas redireciona para a dica de rota `/dashboard?org=...`.
+- Nested writes bloqueados por metadados reais do Prisma em `lib/tenant-relations.ts`/`lib/tenant-prisma.ts`: relations reais em `data`/`create`/`update`/`where` (incluindo `AND`/`OR`/`NOT`) lançam `NestedTenantWriteError`, `OrganizationReassignmentError` ou `UnsupportedTenantRelationFilterError`; campos JSON/escalares não são percorridos; metadados ausentes/inválidos lançam `TenantRelationMetadataError` (fail-closed).
+- P-12: `no-restricted-imports` em `eslint.config.mjs` bloqueia `@/lib/prisma` (e caminhos relativos para `lib/prisma`) fora da allowlist mínima de sistema/infraestrutura/testes; `tests/unit/eslint-prisma-boundary.test.ts` valida bloqueio e allowlist usando a API real do ESLint.
+- Testes: `tests/unit/session.test.ts` e `tests/unit/access.test.ts` atualizados para multi-org/RBAC; novos `tests/unit/tenant-relations.test.ts`, `tests/unit/eslint-prisma-boundary.test.ts`, `tests/unit/organization-schema.test.ts` e `tests/integration/tenant-nested.test.ts`; `tests/integration/tenant-isolation.test.ts` mantido verde. Total: 14 arquivos / 84 testes.
+- Sem migration nova; decisões e detalhes em `.notes/000-decisoes-tecnicas.md` (seção 20/12/2026).

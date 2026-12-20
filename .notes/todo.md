@@ -10,12 +10,13 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - **19/12/2026** — Decisões de env/Prisma/Postgres local (Tarefa 001, parte B) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **19/12/2026** — Decisões de auth/multi-tenant (Tarefa 002, parte A) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **19/12/2026** — Decisões de `tenantDb()`/isolamento multi-tenant (Tarefa 002, parte B) registradas em `.notes/000-decisoes-tecnicas.md`.
+- **19/12/2026** — Decisões da parte C (CI, Sentry, `.notes/`) registradas em `.notes/000-decisoes-tecnicas.md`.
+- **20/12/2026** — Decisões da correção da fundação multi-tenant (P-02/P-08, P-05 e P-12) registradas em `.notes/000-decisoes-tecnicas.md`.
 - Decisões de produto da seção 17 do PRD (D-01 a D-13): pendentes.
 
 ## Em Progresso
 
-- [ ] **001 · Fundação — setup** — Partes A (scaffold) e B (env, Prisma e Postgres local) concluídas em 19/12/2026; Parte C (demais itens da Fase 1) pendente.
-- [ ] **002 · Auth e multi-tenant** — Partes A (Better Auth, cadastro transacional, telas, proxy, sessão/RBAC, painel e testes) e B (`tenant-context`, `tenantDb()`, `withSession`/`withAdmin`, ESLint contra SQL cru, model `Client` mínimo, testes de isolamento e teste estrutural do schema) concluídas em 19/12/2026; pendências da Fase 1 (CI, Sentry e preview na Vercel) seguem no backlog.
+- Nada no momento.
 
 ## Aguardando terceiros
 
@@ -23,10 +24,10 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ## Backlog (blocos)
 
-### Fase 1 · Fundação
+### Fase 1 · Fundação (concluída)
 
-- [ ] 001-fundacao-setup (em andamento — Partes A e B concluídas)
-- [ ] 002-auth-multitenant (em andamento — Partes A e B concluídas; faltam itens de CI/Sentry/preview da Fase 1)
+- [x] 001-fundacao-setup — Partes A (scaffold), B (env, Prisma e Postgres local) e C (CI, Sentry, `.notes/`) concluídas em 19/12/2026.
+- [x] 002-auth-multitenant — Partes A e B concluídas em 19/12/2026; pendências da Fase 1 reconciliadas na parte C (CI e Sentry concluídos; preview na Vercel em aberto).
 
 ### Fase 2 · CRM Jurídico
 
@@ -46,7 +47,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ### Marco de validação
 
-- [ ] 010-validacao-pilotos
+- [ ] 010-validacao-pilotos (não é código)
 
 ### Fase 5 · Documentos IA
 
@@ -74,4 +75,6 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ## Concluído
 
-- Nada concluído ainda.
+- [x] 001-fundacao-setup — conclusa em 19/12/2026 (Partes A, B e C; `format:check`, `lint`, `typecheck`, `test` e `build` passando; CI, Sentry e `.notes/` concluídos).
+- [x] 002-auth-multitenant — conclusa em 19/12/2026 (Partes A e B; isolamento multi-tenant e testes de isolamento verificados; pendências da Fase 1 reconciliadas na parte C de 001).
+- [x] Correção da fundação multi-tenant (P-02/P-08 multi-organização, P-05 nested writes e P-12 restrição a `prismaBase`) — concluída em 20/12/2026; `format:check`, `lint`, `typecheck`, `test` (14 arquivos / 84 testes) e `build` passando.
