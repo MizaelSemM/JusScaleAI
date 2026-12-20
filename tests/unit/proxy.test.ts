@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 describe("proxy", () => {
   it("redireciona rota privada para o login sem cookie de sessão", () => {
@@ -10,6 +10,11 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe(
       "http://localhost:3000/login",
     );
+  });
+
+  it("protege o painel e o CRM de clientes no matcher", () => {
+    expect(config.matcher).toContain("/dashboard/:path*");
+    expect(config.matcher).toContain("/clientes/:path*");
   });
 
   it("deixa passar rota privada quando o cookie de sessão existe", () => {

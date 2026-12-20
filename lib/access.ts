@@ -40,11 +40,8 @@ export async function withSession<T>(
     context,
     options?.organizationId,
   );
-  const activeContext = withActiveOrganization(context, membership);
 
-  return runWithTenant(toTenantContext(membership, activeContext.user.id), () =>
-    handler(activeContext),
-  );
+  return runWithActiveOrganization(context, membership, handler);
 }
 
 export async function withAdmin<T>(
@@ -61,9 +58,19 @@ export async function withAdmin<T>(
     throw new ForbiddenError("Papel não autorizado para esta organização.");
   }
 
-  const activeContext = withActiveOrganization(context, membership);
+  return runWithActiveOrganization(context, membership, handler);
+}
 
-  return runWithTenant(toTenantContext(membership, activeContext.user.id), () =>
-    handler(activeContext),
+export async function runWithActiveOrganization<T>(
+  context: AuthContext,
+  membership: ActiveOrganizationMembership,
+  handler: (context: AuthContext) => T | Promise<T>,
+): Promise<T> {
+  const activeContext = withActiveOrganization(context, membership);
+  const result = await runWithTenant(
+    toTenantContext(membership, activeContext.user.id),
+    () => handler(activeContext),
   );
+
+  return result;
 }

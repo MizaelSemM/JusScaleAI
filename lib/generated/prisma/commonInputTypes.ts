@@ -165,6 +165,23 @@ export type EnumRoleWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumRoleFilter<$PrismaModel>
 }
 
+export type EnumPersonTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonType | Prisma.EnumPersonTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel> | $Enums.PersonType
+}
+
+export type EnumPersonTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonType | Prisma.EnumPersonTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonTypeWithAggregatesFilter<$PrismaModel> | $Enums.PersonType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -327,6 +344,23 @@ export type NestedEnumRoleWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumRoleFilter<$PrismaModel>
   _max?: Prisma.NestedEnumRoleFilter<$PrismaModel>
+}
+
+export type NestedEnumPersonTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonType | Prisma.EnumPersonTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel> | $Enums.PersonType
+}
+
+export type NestedEnumPersonTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonType | Prisma.EnumPersonTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonType[] | Prisma.ListEnumPersonTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonTypeWithAggregatesFilter<$PrismaModel> | $Enums.PersonType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
 }
 
 

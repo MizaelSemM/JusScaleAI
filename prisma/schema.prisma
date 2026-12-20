@@ -15,6 +15,13 @@ enum Role {
   @@map("membership_role")
 }
 
+enum PersonType {
+  FISICA
+  JURIDICA
+
+  @@map("client_person_type")
+}
+
 model User {
   id            String       @id @default(cuid())
   name          String
@@ -103,10 +110,21 @@ model Membership {
 }
 
 model Client {
-  id             String @id @default(cuid())
-  organizationId String @map("organization_id")
+  id             String     @id @default(cuid())
+  organizationId String     @map("organization_id")
+  personType     PersonType @map("person_type")
   name           String
+  email          String?
+  phone          String?
+  document       String?
+  notes          String?
+  archivedAt     DateTime?  @map("archived_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
 
-  @@index([organizationId])
+  @@unique([id, organizationId])
+  @@unique([organizationId, document])
+  @@index([organizationId, name])
+  @@index([organizationId, archivedAt])
   @@map("clients")
 }

@@ -16,3 +16,11 @@ export const Role = {
 } as const
 
 export type Role = (typeof Role)[keyof typeof Role]
+
+
+export const PersonType = {
+  FISICA: 'FISICA',
+  JURIDICA: 'JURIDICA'
+} as const
+
+export type PersonType = (typeof PersonType)[keyof typeof PersonType]

@@ -28,3 +28,18 @@ export class MissingOrganizationSelectionError extends DomainError {
     );
   }
 }
+
+export class ClientNotFoundError extends DomainError {
+  constructor() {
+    super("Cliente não encontrado.", "CLIENT_NOT_FOUND");
+  }
+}
+
+export class ClientDocumentInUseError extends DomainError {
+  constructor() {
+    super(
+      "Já existe um cliente com este CPF/CNPJ nesta organização.",
+      "CLIENT_DOCUMENT_IN_USE",
+    );
+  }
+}

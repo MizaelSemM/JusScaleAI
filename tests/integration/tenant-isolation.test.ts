@@ -59,15 +59,15 @@ beforeEach(async () => {
   });
 
   const clientA1 = await prismaBase.client.create({
-    data: { organizationId: orgAId, name: "Cliente A1" },
+    data: { organizationId: orgAId, personType: "FISICA", name: "Cliente A1" },
     select: { id: true },
   });
   const clientA2 = await prismaBase.client.create({
-    data: { organizationId: orgAId, name: "Cliente A2" },
+    data: { organizationId: orgAId, personType: "FISICA", name: "Cliente A2" },
     select: { id: true },
   });
   const clientB = await prismaBase.client.create({
-    data: { organizationId: orgBId, name: "Cliente B" },
+    data: { organizationId: orgBId, personType: "FISICA", name: "Cliente B" },
     select: { id: true },
   });
 
@@ -239,6 +239,7 @@ describe("isolamento multi-tenant com Postgres real", () => {
 
       const createdWithCallerOrg = await db.client.create({
         data: {
+          personType: "FISICA",
           name: "Criado com org do caller",
           organizationId: orgBId,
         },
@@ -246,7 +247,7 @@ describe("isolamento multi-tenant com Postgres real", () => {
       expect(createdWithCallerOrg.organizationId).toBe(orgAId);
 
       const createdWithoutOrg = await db.client.create({
-        data: { name: "Criado sem org" },
+        data: { personType: "FISICA", name: "Criado sem org" },
       } as unknown as Prisma.ClientCreateArgs);
       expect(createdWithoutOrg.organizationId).toBe(orgAId);
 
@@ -271,8 +272,8 @@ describe("isolamento multi-tenant com Postgres real", () => {
 
       const result = await db.client.createMany({
         data: [
-          { name: "Em lote 1", organizationId: orgBId },
-          { name: "Em lote 2", organizationId: orgBId },
+          { personType: "FISICA", name: "Em lote 1", organizationId: orgBId },
+          { personType: "FISICA", name: "Em lote 2", organizationId: orgBId },
         ],
       });
       expect(result.count).toBe(2);
@@ -295,6 +296,7 @@ describe("isolamento multi-tenant com Postgres real", () => {
         where: { id: `upsert-${suffix}` },
         create: {
           id: `upsert-${suffix}`,
+          personType: "FISICA",
           name: "Upsert novo",
           organizationId: orgBId,
         },
@@ -306,6 +308,7 @@ describe("isolamento multi-tenant com Postgres real", () => {
       const updated = await db.client.upsert({
         where: { id: clientA1Id },
         create: {
+          personType: "FISICA",
           name: "Não deveria criar",
           organizationId: orgBId,
         },
