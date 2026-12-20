@@ -31,6 +31,7 @@ import {
 } from "@/server/services/matters";
 
 const db = {
+  $transaction: vi.fn(),
   matter: {
     create: vi.fn(),
     update: vi.fn(),
@@ -41,6 +42,9 @@ const db = {
   client: {
     findFirst: vi.fn(),
     findMany: vi.fn(),
+  },
+  auditLog: {
+    create: vi.fn(),
   },
 };
 
@@ -77,6 +81,9 @@ describe("server/services/matters", () => {
       userId: "user-1",
       role: "OWNER",
     });
+    db.$transaction.mockImplementation(
+      async (callback: (client: typeof db) => unknown) => callback(db),
+    );
     db.matter.create.mockResolvedValue(matterRecord);
     db.matter.update.mockResolvedValue(matterRecord);
     db.matter.findFirst.mockResolvedValue(matterRecord);
@@ -84,6 +91,7 @@ describe("server/services/matters", () => {
     db.matter.count.mockResolvedValue(1);
     db.client.findFirst.mockResolvedValue(clientSummary);
     db.client.findMany.mockResolvedValue([clientSummary]);
+    db.auditLog.create.mockResolvedValue({ id: "audit-1" });
   });
 
   it("cria atendimento para cliente ativo da organização", async () => {
@@ -110,6 +118,17 @@ describe("server/services/matters", () => {
         title: "Revisão de contrato",
         description: "Analisar cláusulas",
         area: "Trabalhista",
+      },
+    });
+    expect(db.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorUserId: "user-1",
+        entityType: "matter",
+        entityId: matterRecord.id,
+        action: "matter.created",
+        changedFields: ["area", "clientId", "description", "title"],
+        metadata: undefined,
+        requestId: null,
       },
     });
   });
@@ -248,6 +267,15 @@ describe("server/services/matters", () => {
         area: null,
       },
     });
+    expect(db.auditLog.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        entityType: "matter",
+        entityId: "matter-1",
+        action: "matter.updated",
+        changedFields: ["area", "description", "title"],
+        metadata: undefined,
+      }),
+    });
 
     db.matter.findFirst.mockResolvedValueOnce({
       ...matterRecord,
@@ -281,6 +309,15 @@ describe("server/services/matters", () => {
       where: { id: "matter-1" },
       data: { status: "EM_ANDAMENTO", closedAt: null },
     });
+    expect(db.auditLog.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        entityType: "matter",
+        entityId: "matter-1",
+        action: "matter.status_changed",
+        changedFields: ["status"],
+        metadata: { fromStatus: "ABERTO", toStatus: "EM_ANDAMENTO" },
+      }),
+    });
 
     db.matter.findFirst.mockResolvedValue({
       ...matterRecord,
@@ -290,6 +327,13 @@ describe("server/services/matters", () => {
     expect(db.matter.update).toHaveBeenLastCalledWith({
       where: { id: "matter-1" },
       data: { status: "CONCLUIDO", closedAt: expect.any(Date) },
+    });
+    expect(db.auditLog.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        action: "matter.status_changed",
+        changedFields: ["closedAt", "status"],
+        metadata: { fromStatus: "EM_ANDAMENTO", toStatus: "CONCLUIDO" },
+      }),
     });
 
     db.matter.findFirst.mockResolvedValue({
@@ -365,8 +409,10 @@ describe("server/services/matters", () => {
       archivedAt: now,
     };
     db.matter.update.mockClear();
+    db.auditLog.create.mockClear();
     db.matter.findFirst.mockResolvedValue(alreadyArchived);
     await expect(archiveMatter("matter-1")).resolves.toBe(alreadyArchived);
     expect(db.matter.update).not.toHaveBeenCalled();
+    expect(db.auditLog.create).not.toHaveBeenCalled();
   });
 });

@@ -5,19 +5,51 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { buildPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
+type NavRole = "OWNER" | "ADMIN" | "MEMBER";
+
+type NavMembership = {
+  organizationId: string;
+  role: NavRole;
+};
+
+const BASE_NAV_ITEMS = [
   { href: "/dashboard", label: "Painel" },
   { href: "/clientes", label: "Clientes" },
   { href: "/atendimentos", label: "Atendimentos" },
 ];
 
+function canViewAudit(
+  memberships: readonly NavMembership[],
+  organizationId: string | null,
+): boolean {
+  if (memberships.length === 1) {
+    return memberships[0]?.role === "OWNER" || memberships[0]?.role === "ADMIN";
+  }
+
+  if (!organizationId) {
+    return false;
+  }
+
+  const membership = memberships.find(
+    (item) => item.organizationId === organizationId,
+  );
+
+  return membership?.role === "OWNER" || membership?.role === "ADMIN";
+}
+
 function AppNavLinks({
   organizationId,
   pathname,
+  memberships = [],
 }: {
   organizationId?: string | null;
   pathname?: string | null;
+  memberships?: readonly NavMembership[];
 }) {
+  const navItems = canViewAudit(memberships, organizationId ?? null)
+    ? [...BASE_NAV_ITEMS, { href: "/auditoria", label: "Auditoria" }]
+    : BASE_NAV_ITEMS;
+
   return (
     <nav
       aria-label="Navegação principal"
@@ -30,7 +62,7 @@ function AppNavLinks({
         JusScale AI
       </Link>
       <div className="flex items-center gap-1">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const active =
             pathname === item.href || pathname?.startsWith(`${item.href}/`);
 
@@ -55,12 +87,20 @@ function AppNavLinks({
   );
 }
 
-export function AppNav() {
+export function AppNav({
+  memberships,
+}: {
+  memberships: readonly NavMembership[];
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   return (
-    <AppNavLinks pathname={pathname} organizationId={searchParams.get("org")} />
+    <AppNavLinks
+      pathname={pathname}
+      organizationId={searchParams.get("org")}
+      memberships={memberships}
+    />
   );
 }
 

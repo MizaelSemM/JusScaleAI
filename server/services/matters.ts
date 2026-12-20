@@ -4,6 +4,7 @@ import type {
   MatterStatus,
   Prisma,
 } from "@/lib/generated/prisma/client";
+import { diffChangedFields } from "@/lib/audit";
 import { isValidMatterStatusTransition } from "@/lib/matter-status";
 import {
   createMatterSchema,
@@ -22,6 +23,7 @@ import {
   MatterArchivedError,
   MatterNotFoundError,
 } from "@/server/errors";
+import { recordAudit } from "@/server/services/audit";
 
 const ADMIN_ROLES = new Set(["OWNER", "ADMIN"]);
 
@@ -187,35 +189,55 @@ export async function getMatter(matterId: unknown): Promise<MatterWithClient> {
 export async function createMatter(input: unknown): Promise<Matter> {
   const data = createMatterSchema.parse(input);
   const db = tenantDb();
-  const client = await db.client.findFirst({
-    where: { id: data.clientId },
-    select: { id: true, archivedAt: true },
-  });
 
-  if (!client) {
-    throw new ClientNotFoundError();
-  }
+  return db.$transaction(async (tx) => {
+    const client = await tx.client.findFirst({
+      where: { id: data.clientId },
+      select: { id: true, archivedAt: true },
+    });
 
-  if (client.archivedAt) {
-    throw new ClientArchivedError();
-  }
-
-  try {
-    return await db.matter.create({
-      data: {
-        clientId: data.clientId,
-        title: data.title,
-        description: data.description,
-        area: data.area,
-      },
-    } as unknown as Prisma.MatterCreateArgs);
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2003")) {
+    if (!client) {
       throw new ClientNotFoundError();
     }
 
-    throw error;
-  }
+    if (client.archivedAt) {
+      throw new ClientArchivedError();
+    }
+
+    try {
+      const created = await tx.matter.create({
+        data: {
+          clientId: data.clientId,
+          title: data.title,
+          description: data.description,
+          area: data.area,
+        },
+      } as unknown as Prisma.MatterCreateArgs);
+
+      await recordAudit(
+        {
+          entityType: "matter",
+          entityId: created.id,
+          action: "matter.created",
+          changedFields: diffChangedFields(null, {
+            clientId: data.clientId,
+            title: data.title,
+            description: data.description,
+            area: data.area,
+          }),
+        },
+        tx,
+      );
+
+      return created;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2003")) {
+        throw new ClientNotFoundError();
+      }
+
+      throw error;
+    }
+  });
 }
 
 export async function updateMatter(
@@ -225,32 +247,49 @@ export async function updateMatter(
   const id = parseMatterId(matterId);
   const data = updateMatterSchema.parse(input);
   const db = tenantDb();
-  const existing = await db.matter.findFirst({ where: { id } });
 
-  if (!existing) {
-    throw new MatterNotFoundError();
-  }
+  return db.$transaction(async (tx) => {
+    const existing = await tx.matter.findFirst({ where: { id } });
 
-  if (isArchivedMatter(existing)) {
-    throw new MatterArchivedError();
-  }
-
-  try {
-    return await db.matter.update({
-      where: { id },
-      data: {
-        title: data.title,
-        description: data.description,
-        area: data.area,
-      },
-    });
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2025")) {
+    if (!existing) {
       throw new MatterNotFoundError();
     }
 
-    throw error;
-  }
+    if (isArchivedMatter(existing)) {
+      throw new MatterArchivedError();
+    }
+
+    const nextData = {
+      title: data.title,
+      description: data.description,
+      area: data.area,
+    };
+
+    try {
+      const updated = await tx.matter.update({
+        where: { id },
+        data: nextData,
+      });
+
+      await recordAudit(
+        {
+          entityType: "matter",
+          entityId: id,
+          action: "matter.updated",
+          changedFields: diffChangedFields(existing, nextData),
+        },
+        tx,
+      );
+
+      return updated;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new MatterNotFoundError();
+      }
+
+      throw error;
+    }
+  });
 }
 
 export async function changeStatus(
@@ -260,66 +299,104 @@ export async function changeStatus(
   const id = parseMatterId(matterId);
   const nextStatus = matterStatusSchema.parse(nextStatusInput);
   const db = tenantDb();
-  const existing = await db.matter.findFirst({ where: { id } });
 
-  if (!existing) {
-    throw new MatterNotFoundError();
-  }
+  return db.$transaction(async (tx) => {
+    const existing = await tx.matter.findFirst({ where: { id } });
 
-  if (isArchivedMatter(existing)) {
-    throw new MatterArchivedError();
-  }
-
-  if (!isValidMatterStatusTransition(existing.status, nextStatus)) {
-    throw new InvalidMatterStatusTransitionError(existing.status, nextStatus);
-  }
-
-  try {
-    return await db.matter.update({
-      where: { id },
-      data: {
-        status: nextStatus,
-        closedAt: nextStatus === "CONCLUIDO" ? new Date() : null,
-      },
-    });
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2025")) {
+    if (!existing) {
       throw new MatterNotFoundError();
     }
 
-    throw error;
-  }
+    if (isArchivedMatter(existing)) {
+      throw new MatterArchivedError();
+    }
+
+    if (!isValidMatterStatusTransition(existing.status, nextStatus)) {
+      throw new InvalidMatterStatusTransitionError(existing.status, nextStatus);
+    }
+
+    const nextData = {
+      status: nextStatus,
+      closedAt: nextStatus === "CONCLUIDO" ? new Date() : null,
+    };
+
+    try {
+      const updated = await tx.matter.update({
+        where: { id },
+        data: nextData,
+      });
+
+      await recordAudit(
+        {
+          entityType: "matter",
+          entityId: id,
+          action: "matter.status_changed",
+          changedFields: diffChangedFields(existing, nextData),
+          metadata: {
+            fromStatus: existing.status,
+            toStatus: nextStatus,
+          },
+        },
+        tx,
+      );
+
+      return updated;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new MatterNotFoundError();
+      }
+
+      throw error;
+    }
+  });
 }
 
 export async function archiveMatter(matterId: unknown): Promise<Matter> {
   assertCanManageArchive();
   const id = parseMatterId(matterId);
   const db = tenantDb();
-  const existing = await db.matter.findFirst({ where: { id } });
 
-  if (!existing) {
-    throw new MatterNotFoundError();
-  }
+  return db.$transaction(async (tx) => {
+    const existing = await tx.matter.findFirst({ where: { id } });
 
-  if (existing.archivedAt && existing.status === "ARQUIVADO") {
-    return existing;
-  }
-
-  try {
-    return await db.matter.update({
-      where: { id },
-      data: {
-        status: "ARQUIVADO",
-        archivedAt: existing.archivedAt ?? new Date(),
-      },
-    });
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2025")) {
+    if (!existing) {
       throw new MatterNotFoundError();
     }
 
-    throw error;
-  }
+    if (existing.archivedAt && existing.status === "ARQUIVADO") {
+      return existing;
+    }
+
+    const nextData = {
+      status: "ARQUIVADO" as const,
+      archivedAt: existing.archivedAt ?? new Date(),
+    };
+
+    try {
+      const updated = await tx.matter.update({
+        where: { id },
+        data: nextData,
+      });
+
+      await recordAudit(
+        {
+          entityType: "matter",
+          entityId: id,
+          action: "matter.archived",
+          changedFields: diffChangedFields(existing, nextData),
+        },
+        tx,
+      );
+
+      return updated;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new MatterNotFoundError();
+      }
+
+      throw error;
+    }
+  });
 }
 
 export type { MatterStatus };

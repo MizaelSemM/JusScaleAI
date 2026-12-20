@@ -1,4 +1,5 @@
 import type { Client, Prisma } from "@/lib/generated/prisma/client";
+import { diffChangedFields } from "@/lib/audit";
 import {
   clientFormSchema,
   clientIdSchema,
@@ -12,6 +13,7 @@ import {
   ClientNotFoundError,
   ForbiddenError,
 } from "@/server/errors";
+import { recordAudit } from "@/server/services/audit";
 
 const ADMIN_ROLES = new Set(["OWNER", "ADMIN"]);
 
@@ -129,18 +131,33 @@ export async function getClient(clientId: unknown): Promise<Client> {
 
 export async function createClient(input: unknown): Promise<Client> {
   const data = toWritableData(input);
+  const db = tenantDb();
 
-  try {
-    return await tenantDb().client.create({
-      data,
-    } as unknown as Prisma.ClientCreateArgs);
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2002")) {
-      throw new ClientDocumentInUseError();
+  return db.$transaction(async (tx) => {
+    try {
+      const created = await tx.client.create({
+        data,
+      } as unknown as Prisma.ClientCreateArgs);
+
+      await recordAudit(
+        {
+          entityType: "client",
+          entityId: created.id,
+          action: "client.created",
+          changedFields: diffChangedFields(null, data),
+        },
+        tx,
+      );
+
+      return created;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2002")) {
+        throw new ClientDocumentInUseError();
+      }
+
+      throw error;
     }
-
-    throw error;
-  }
+  });
 }
 
 export async function updateClient(
@@ -149,59 +166,110 @@ export async function updateClient(
 ): Promise<Client> {
   const id = parseClientId(clientId);
   const data = toWritableData(input);
+  const db = tenantDb();
 
-  try {
-    return await tenantDb().client.update({
-      where: { id },
-      data,
-    });
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2002")) {
-      throw new ClientDocumentInUseError();
-    }
+  return db.$transaction(async (tx) => {
+    const existing = await tx.client.findFirst({ where: { id } });
 
-    if (hasPrismaErrorCode(error, "P2025")) {
+    if (!existing) {
       throw new ClientNotFoundError();
     }
 
-    throw error;
-  }
+    try {
+      const updated = await tx.client.update({
+        where: { id },
+        data,
+      });
+
+      await recordAudit(
+        {
+          entityType: "client",
+          entityId: id,
+          action: "client.updated",
+          changedFields: diffChangedFields(existing, data),
+        },
+        tx,
+      );
+
+      return updated;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2002")) {
+        throw new ClientDocumentInUseError();
+      }
+
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new ClientNotFoundError();
+      }
+
+      throw error;
+    }
+  });
 }
 
 export async function archiveClient(clientId: unknown): Promise<Client> {
   assertCanManageArchive();
   const id = parseClientId(clientId);
+  const db = tenantDb();
 
-  try {
-    return await tenantDb().client.update({
-      where: { id },
-      data: { archivedAt: new Date() },
-    });
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2025")) {
-      throw new ClientNotFoundError();
+  return db.$transaction(async (tx) => {
+    try {
+      const updated = await tx.client.update({
+        where: { id },
+        data: { archivedAt: new Date() },
+      });
+
+      await recordAudit(
+        {
+          entityType: "client",
+          entityId: id,
+          action: "client.archived",
+          changedFields: ["archivedAt"],
+        },
+        tx,
+      );
+
+      return updated;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new ClientNotFoundError();
+      }
+
+      throw error;
     }
-
-    throw error;
-  }
+  });
 }
 
 export async function restoreClient(clientId: unknown): Promise<Client> {
   assertCanManageArchive();
   const id = parseClientId(clientId);
+  const db = tenantDb();
 
-  try {
-    return await tenantDb().client.update({
-      where: { id },
-      data: { archivedAt: null },
-    });
-  } catch (error) {
-    if (hasPrismaErrorCode(error, "P2025")) {
-      throw new ClientNotFoundError();
+  return db.$transaction(async (tx) => {
+    try {
+      const updated = await tx.client.update({
+        where: { id },
+        data: { archivedAt: null },
+      });
+
+      await recordAudit(
+        {
+          entityType: "client",
+          entityId: id,
+          action: "client.restored",
+          changedFields: ["archivedAt"],
+        },
+        tx,
+      );
+
+      return updated;
+    } catch (error) {
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new ClientNotFoundError();
+      }
+
+      throw error;
     }
-
-    throw error;
-  }
+  });
 }
 
 export type ClientOption = {

@@ -78,3 +78,9 @@ export class InvalidMatterStatusTransitionError extends DomainError {
     this.to = to;
   }
 }
+
+export class AuditError extends DomainError {
+  constructor() {
+    super("Não foi possível registrar a auditoria.", "AUDIT_ERROR");
+  }
+}

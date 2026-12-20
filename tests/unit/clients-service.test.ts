@@ -29,12 +29,16 @@ import {
 } from "@/server/services/clients";
 
 const db = {
+  $transaction: vi.fn(),
   client: {
     create: vi.fn(),
     update: vi.fn(),
     findFirst: vi.fn(),
     findMany: vi.fn(),
     count: vi.fn(),
+  },
+  auditLog: {
+    create: vi.fn(),
   },
 };
 
@@ -72,11 +76,15 @@ describe("server/services/clients", () => {
       userId: "user-1",
       role: "OWNER",
     });
+    db.$transaction.mockImplementation(
+      async (callback: (client: typeof db) => unknown) => callback(db),
+    );
     db.client.create.mockResolvedValue(clientRecord);
     db.client.update.mockResolvedValue(clientRecord);
     db.client.findFirst.mockResolvedValue(clientRecord);
     db.client.findMany.mockResolvedValue([clientRecord]);
     db.client.count.mockResolvedValue(1);
+    db.auditLog.create.mockResolvedValue({ id: "audit-1" });
   });
 
   it("cria cliente com dados validados e normalizados sem organizationId do chamador", async () => {
@@ -93,6 +101,24 @@ describe("server/services/clients", () => {
     expect(mocks.tenantDb).toHaveBeenCalledTimes(1);
     expect(db.client.create).toHaveBeenCalledWith({
       data: normalizedData,
+    });
+    expect(db.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorUserId: "user-1",
+        entityType: "client",
+        entityId: clientRecord.id,
+        action: "client.created",
+        changedFields: [
+          "document",
+          "email",
+          "name",
+          "notes",
+          "personType",
+          "phone",
+        ],
+        metadata: undefined,
+        requestId: null,
+      },
     });
   });
 
@@ -165,6 +191,24 @@ describe("server/services/clients", () => {
         phone: null,
         document: "11222333000181",
         notes: "Observação",
+      },
+    });
+    expect(db.auditLog.create).toHaveBeenLastCalledWith({
+      data: {
+        actorUserId: "user-1",
+        entityType: "client",
+        entityId: "client-1",
+        action: "client.updated",
+        changedFields: [
+          "document",
+          "email",
+          "name",
+          "notes",
+          "personType",
+          "phone",
+        ],
+        metadata: undefined,
+        requestId: null,
       },
     });
 
@@ -281,12 +325,30 @@ describe("server/services/clients", () => {
       where: { id: "client-1" },
       data: { archivedAt: expect.any(Date) },
     });
+    expect(db.auditLog.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        entityType: "client",
+        entityId: "client-1",
+        action: "client.archived",
+        changedFields: ["archivedAt"],
+        actorUserId: "user-1",
+      }),
+    });
 
     await restoreClient("client-1");
 
     expect(db.client.update).toHaveBeenLastCalledWith({
       where: { id: "client-1" },
       data: { archivedAt: null },
+    });
+    expect(db.auditLog.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        entityType: "client",
+        entityId: "client-1",
+        action: "client.restored",
+        changedFields: ["archivedAt"],
+        actorUserId: "user-1",
+      }),
     });
 
     db.client.update.mockRejectedValueOnce(

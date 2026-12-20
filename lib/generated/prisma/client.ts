@@ -81,3 +81,8 @@ export type Client = Prisma.ClientModel
  * 
  */
 export type Matter = Prisma.MatterModel
+/**
+ * Model AuditLog
+ * 
+ */
+export type AuditLog = Prisma.AuditLogModel

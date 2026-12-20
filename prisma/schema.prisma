@@ -159,3 +159,21 @@ model Matter {
   @@index([organizationId, status])
   @@map("atendimentos")
 }
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  actorUserId    String   @map("actor_user_id")
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id")
+  action         String
+  changedFields  String[] @default([]) @map("changed_fields")
+  metadata       Json?
+  requestId      String?  @map("request_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, entityId])
+  @@index([organizationId, actorUserId])
+  @@map("audit_logs")
+}

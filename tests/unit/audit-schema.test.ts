@@ -1,0 +1,273 @@
+import { describe, expect, it } from "vitest";
+import { diffChangedFields } from "@/lib/audit";
+import { listAuditLogsSchema, recordAuditSchema } from "@/lib/schemas/audit";
+
+describe("lib/audit — diffChangedFields", () => {
+  it("retorna todos os campos definidos na criação, sem valores", () => {
+    const changed = diffChangedFields(null, {
+      name: "Maria Silva",
+      email: "maria@exemplo.com",
+      notes: null,
+      ignored: undefined,
+    });
+
+    expect(changed).toEqual(["email", "name", "notes"]);
+    expect(changed.join(",")).not.toContain("Maria");
+    expect(changed.join(",")).not.toContain("maria@exemplo.com");
+  });
+
+  it("lista somente chaves realmente alteradas em ordem determinística", () => {
+    const before = {
+      title: "Contrato",
+      description: "Original",
+      area: null,
+      updatedAt: new Date("2026-12-20T10:00:00.000Z"),
+    };
+    const after = {
+      title: "Contrato",
+      description: "Atualizado",
+      area: null,
+      updatedAt: new Date("2026-12-20T10:00:00.000Z"),
+    };
+
+    expect(diffChangedFields(before, after)).toEqual(["description"]);
+  });
+
+  it("compara Dates por instante e detecta mudanças de data", () => {
+    const before = {
+      status: "ABERTO",
+      closedAt: new Date("2026-12-20T10:00:00.000Z"),
+    };
+    const sameDate = {
+      status: "ABERTO",
+      closedAt: new Date("2026-12-20T10:00:00.000Z"),
+    };
+    const differentDate = {
+      status: "CONCLUIDO",
+      closedAt: new Date("2026-12-20T11:00:00.000Z"),
+    };
+
+    expect(diffChangedFields(before, sameDate)).toEqual([]);
+    expect(diffChangedFields(before, differentDate)).toEqual([
+      "closedAt",
+      "status",
+    ]);
+  });
+});
+
+describe("schema de auditoria — recordAuditSchema", () => {
+  it("aceita registro válido de cliente e aplica default de changedFields", () => {
+    const parsed = recordAuditSchema.parse({
+      entityType: "client",
+      entityId: " client-1 ",
+      action: "client.created",
+      changedFields: ["name", "email"],
+    });
+
+    expect(parsed).toEqual({
+      entityType: "client",
+      entityId: "client-1",
+      action: "client.created",
+      changedFields: ["name", "email"],
+      metadata: undefined,
+      requestId: undefined,
+    });
+
+    expect(
+      recordAuditSchema.parse({
+        entityType: "client",
+        entityId: "client-1",
+        action: "client.archived",
+      }).changedFields,
+    ).toEqual([]);
+  });
+
+  it("aceita status_changed com metadados de status válidos", () => {
+    const parsed = recordAuditSchema.parse({
+      entityType: "matter",
+      entityId: "matter-1",
+      action: "matter.status_changed",
+      changedFields: ["status", "closedAt"],
+      metadata: { fromStatus: "EM_ANDAMENTO", toStatus: "CONCLUIDO" },
+      requestId: "req-2026.12:01",
+    });
+
+    expect(parsed.metadata).toEqual({
+      fromStatus: "EM_ANDAMENTO",
+      toStatus: "CONCLUIDO",
+    });
+    expect(parsed.requestId).toBe("req-2026.12:01");
+  });
+
+  it("rejeita valores pessoais disfarçados de campos ou metadados", () => {
+    const withValueInFields = recordAuditSchema.safeParse({
+      entityType: "client",
+      entityId: "client-1",
+      action: "client.updated",
+      changedFields: ["Maria Silva"],
+    });
+    expect(withValueInFields.success).toBe(false);
+
+    const withPiiMetadata = recordAuditSchema.safeParse({
+      entityType: "matter",
+      entityId: "matter-1",
+      action: "matter.status_changed",
+      changedFields: ["status"],
+      metadata: {
+        fromStatus: "ABERTO",
+        toStatus: "EM_ANDAMENTO",
+        email: "maria@exemplo.com",
+      },
+    });
+    expect(withPiiMetadata.success).toBe(false);
+
+    const withMetadataOnClient = recordAuditSchema.safeParse({
+      entityType: "client",
+      entityId: "client-1",
+      action: "client.updated",
+      changedFields: ["name"],
+      metadata: { fromStatus: "ABERTO", toStatus: "EM_ANDAMENTO" },
+    });
+    expect(withMetadataOnClient.success).toBe(false);
+
+    const withPiiRequestId = recordAuditSchema.safeParse({
+      entityType: "client",
+      entityId: "client-1",
+      action: "client.created",
+      requestId: "Maria Silva",
+    });
+    expect(withPiiRequestId.success).toBe(false);
+  });
+
+  it("rejeita entidade/ação incompatíveis, campos de outra entidade e campos extras", () => {
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "client",
+        entityId: "client-1",
+        action: "matter.created",
+        changedFields: ["title"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "client",
+        entityId: "client-1",
+        action: "client.updated",
+        changedFields: ["title"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "client",
+        entityId: "client-1",
+        action: "client.updated",
+        changedFields: ["name"],
+        organizationId: "org-outra",
+        actorUserId: "user-outro",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "client",
+        entityId: "   ",
+        action: "client.created",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("exige metadados apenas em status_changed e valida a transição", () => {
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "matter",
+        entityId: "matter-1",
+        action: "matter.status_changed",
+        changedFields: ["status"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "matter",
+        entityId: "matter-1",
+        action: "matter.status_changed",
+        changedFields: ["status"],
+        metadata: { fromStatus: "ABERTO", toStatus: "ABERTO" },
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "matter",
+        entityId: "matter-1",
+        action: "matter.status_changed",
+        changedFields: ["status"],
+        metadata: { fromStatus: "CONCLUIDO", toStatus: "ABERTO" },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("schema de auditoria — listAuditLogsSchema", () => {
+  it("aplica defaults tolerantes", () => {
+    expect(listAuditLogsSchema.parse({})).toEqual({
+      entityType: "all",
+      actorUserId: undefined,
+      from: undefined,
+      to: undefined,
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(
+      listAuditLogsSchema.parse({
+        entityType: "desconhecida",
+        actorUserId: "   ",
+        from: "data-inválida",
+        to: "2026-02-31",
+        page: "0",
+        pageSize: "999",
+      }),
+    ).toEqual({
+      entityType: "all",
+      actorUserId: undefined,
+      from: undefined,
+      to: undefined,
+      page: 1,
+      pageSize: 10,
+    });
+  });
+
+  it("interpreta filtros de entidade, ator, período e paginação", () => {
+    const parsed = listAuditLogsSchema.parse({
+      entityType: "matter",
+      actorUserId: "  user-2 ",
+      from: "2026-12-01",
+      to: "2026-12-20",
+      page: "2",
+      pageSize: "5",
+    });
+
+    expect(parsed.entityType).toBe("matter");
+    expect(parsed.actorUserId).toBe("user-2");
+    expect(parsed.from?.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(parsed.to?.toISOString()).toBe("2026-12-20T23:59:59.999Z");
+    expect(parsed.page).toBe(2);
+    expect(parsed.pageSize).toBe(5);
+
+    const withDates = listAuditLogsSchema.parse({
+      from: new Date("2026-12-01T12:00:00.000Z"),
+      to: "2026-12-20T12:00:00.000Z",
+    });
+    expect(withDates.from?.toISOString()).toBe("2026-12-01T12:00:00.000Z");
+    expect(withDates.to?.toISOString()).toBe("2026-12-20T12:00:00.000Z");
+  });
+
+  it("rejeita ator acima do limite", () => {
+    expect(
+      listAuditLogsSchema.safeParse({ actorUserId: "a".repeat(101) }).success,
+    ).toBe(false);
+  });
+});
