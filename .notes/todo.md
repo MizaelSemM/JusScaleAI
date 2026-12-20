@@ -14,6 +14,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - **20/12/2026** — Decisões da correção da fundação multi-tenant (P-02/P-08, P-05 e P-12) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **20/12/2026** — Decisões de CRM Jurídico — clientes (Tarefa 003) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **20/12/2026** — Decisões de CRM Jurídico — atendimentos (Tarefa 004) registradas em `.notes/000-decisoes-tecnicas.md`.
+- **20/12/2026** — Decisões de auditoria append-only, schema sem PII, RBAC e escopo (Tarefa 005) registradas em `.notes/000-decisoes-tecnicas.md`.
 - Decisões de produto da seção 17 do PRD (D-01 a D-13): pendentes.
 
 ## Em Progresso
@@ -31,11 +32,11 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - [x] 001-fundacao-setup — Partes A (scaffold), B (env, Prisma e Postgres local) e C (CI, Sentry, `.notes/`) concluídas em 19/12/2026.
 - [x] 002-auth-multitenant — Partes A e B concluídas em 19/12/2026; pendências da Fase 1 reconciliadas na parte C (CI e Sentry concluídos; preview na Vercel em aberto).
 
-### Fase 2 · CRM Jurídico
+### Fase 2 · CRM Jurídico (concluída)
 
 - [x] 003-crm-clientes
 - [x] 004-crm-atendimentos
-- [ ] 005-auditoria
+- [x] 005-auditoria
 
 ### Fase 3 · Coleta: formulários e links
 
@@ -82,3 +83,4 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - [x] Correção da fundação multi-tenant (P-02/P-08 multi-organização, P-05 nested writes e P-12 restrição a `prismaBase`) — concluída em 20/12/2026; `format:check`, `lint`, `typecheck`, `test` (14 arquivos / 84 testes) e `build` passando.
 - [x] 003-crm-clientes — concluída em 20/12/2026 (schema/migration `Client` PF/PJ com documento opcional único por organização e arquivamento lógico, schemas Zod, serviço tenant `server/services/clients.ts`, telas `/clientes` com busca/filtro/paginação/CRUD e ações `withSession`/`withAdmin`, navegação preservando organização resolvida no servidor; `format:check`, `lint`, `typecheck`, `test` (18 arquivos / 117 testes) e `build` passando).
 - [x] 004-crm-atendimentos — concluída em 20/12/2026 (model `Matter`/tabela `atendimentos` com FK composta para `Client`, máquina de status, schemas Zod, serviço tenant `server/services/matters.ts` sem nested writes e com consultas separadas de cliente, telas `/atendimentos` com listagem/filtros/paginação/criação/edição/detalhe/status/arquivamento, seção de atendimentos no detalhe do cliente, navegação e proxy atualizados; decisão registrada de não incluir responsável nesta tarefa; `format:check`, `lint`, `typecheck`, `test` (22 arquivos / 142 testes) e `build` passando).
+- [x] 005-auditoria — concluída em 20/12/2026 (model `AuditLog`/tabela `audit_logs` sem relações/FK, índices por organização/período/entidade/ator e trigger append-only bloqueando UPDATE/DELETE/TRUNCATE; `lib/audit.ts` com `diffChangedFields` sem valores; `lib/schemas/audit.ts` anti-PII; `server/services/audit.ts` com `recordAudit` atômico via `tenantDb()`/`tx`, `listAuditLogs`/`listAuditActors` restritos a `OWNER`/`ADMIN`; instrumentação transacional de `clients.ts`/`matters.ts` nas 9 ações; página `/auditoria` com filtros de entidade/ator/período e paginação via `withAdmin`, link condicional no `AppNav` e `/auditoria/:path*` no `proxy.ts`; decisão de não auditar seleção de organização/`ForbiddenError` na 005, adiado para 019; `format:check`, `lint`, `typecheck`, `test` (25 arquivos / 165 testes) e `build` passando).
