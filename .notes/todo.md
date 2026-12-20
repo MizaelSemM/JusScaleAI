@@ -12,6 +12,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - **19/12/2026** — Decisões de `tenantDb()`/isolamento multi-tenant (Tarefa 002, parte B) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **19/12/2026** — Decisões da parte C (CI, Sentry, `.notes/`) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **20/12/2026** — Decisões da correção da fundação multi-tenant (P-02/P-08, P-05 e P-12) registradas em `.notes/000-decisoes-tecnicas.md`.
+- **20/12/2026** — Decisões de CRM Jurídico — clientes (Tarefa 003) registradas em `.notes/000-decisoes-tecnicas.md`.
 - Decisões de produto da seção 17 do PRD (D-01 a D-13): pendentes.
 
 ## Em Progresso
@@ -31,7 +32,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ### Fase 2 · CRM Jurídico
 
-- [ ] 003-crm-clientes
+- [x] 003-crm-clientes
 - [ ] 004-crm-atendimentos
 - [ ] 005-auditoria
 
@@ -78,3 +79,4 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - [x] 001-fundacao-setup — conclusa em 19/12/2026 (Partes A, B e C; `format:check`, `lint`, `typecheck`, `test` e `build` passando; CI, Sentry e `.notes/` concluídos).
 - [x] 002-auth-multitenant — conclusa em 19/12/2026 (Partes A e B; isolamento multi-tenant e testes de isolamento verificados; pendências da Fase 1 reconciliadas na parte C de 001).
 - [x] Correção da fundação multi-tenant (P-02/P-08 multi-organização, P-05 nested writes e P-12 restrição a `prismaBase`) — concluída em 20/12/2026; `format:check`, `lint`, `typecheck`, `test` (14 arquivos / 84 testes) e `build` passando.
+- [x] 003-crm-clientes — concluída em 20/12/2026 (schema/migration `Client` PF/PJ com documento opcional único por organização e arquivamento lógico, schemas Zod, serviço tenant `server/services/clients.ts`, telas `/clientes` com busca/filtro/paginação/CRUD e ações `withSession`/`withAdmin`, navegação preservando organização resolvida no servidor; `format:check`, `lint`, `typecheck`, `test` (18 arquivos / 117 testes) e `build` passando).
