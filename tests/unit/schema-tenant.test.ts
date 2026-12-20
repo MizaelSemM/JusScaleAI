@@ -91,6 +91,7 @@ describe("estrutura multi-tenant do schema Prisma", () => {
         "Account",
         "Verification",
         "Client",
+        "Matter",
       ]),
     );
 

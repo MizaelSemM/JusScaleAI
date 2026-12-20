@@ -43,3 +43,38 @@ export class ClientDocumentInUseError extends DomainError {
     );
   }
 }
+
+export class ClientArchivedError extends DomainError {
+  constructor() {
+    super(
+      "Não é possível criar atendimento para um cliente arquivado.",
+      "CLIENT_ARCHIVED",
+    );
+  }
+}
+
+export class MatterNotFoundError extends DomainError {
+  constructor() {
+    super("Atendimento não encontrado.", "MATTER_NOT_FOUND");
+  }
+}
+
+export class MatterArchivedError extends DomainError {
+  constructor() {
+    super("Atendimento arquivado não pode ser alterado.", "MATTER_ARCHIVED");
+  }
+}
+
+export class InvalidMatterStatusTransitionError extends DomainError {
+  readonly from: string;
+  readonly to: string;
+
+  constructor(from: string, to: string) {
+    super(
+      `Transição de status inválida: ${from} → ${to}.`,
+      "INVALID_MATTER_STATUS_TRANSITION",
+    );
+    this.from = from;
+    this.to = to;
+  }
+}

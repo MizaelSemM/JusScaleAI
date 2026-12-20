@@ -22,6 +22,7 @@ import {
   archiveClient,
   createClient,
   getClient,
+  listClientOptions,
   listClients,
   restoreClient,
   updateClient,
@@ -301,5 +302,25 @@ describe("server/services/clients", () => {
       ClientNotFoundError,
     );
     expect(db.client.update).not.toHaveBeenCalled();
+  });
+
+  it("lista opções de clientes para filtros e seleção em atendimentos", async () => {
+    const options = [{ id: "client-1", name: "Maria Silva", archivedAt: null }];
+    db.client.findMany.mockResolvedValueOnce(options);
+
+    await expect(listClientOptions()).resolves.toEqual(options);
+    expect(db.client.findMany).toHaveBeenCalledWith({
+      where: undefined,
+      select: { id: true, name: true, archivedAt: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    });
+
+    db.client.findMany.mockResolvedValueOnce([]);
+    await listClientOptions({ activeOnly: true });
+    expect(db.client.findMany).toHaveBeenLastCalledWith({
+      where: { archivedAt: null },
+      select: { id: true, name: true, archivedAt: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    });
   });
 });

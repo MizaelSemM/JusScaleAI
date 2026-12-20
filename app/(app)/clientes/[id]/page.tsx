@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { runWithActiveOrganization } from "@/lib/access";
+import { MATTER_STATUS_LABELS } from "@/lib/matter-status";
 import { buildPath } from "@/lib/navigation";
 import { formatClientDocument } from "@/lib/schemas/client";
 import {
@@ -14,6 +15,7 @@ import {
 import { OrganizationSelector } from "../../organization-selector";
 import { ClientNotFoundError } from "@/server/errors";
 import { getClient } from "@/server/services/clients";
+import { listMatters } from "@/server/services/matters";
 import { archiveClientAction, restoreClientAction } from "../actions";
 
 export const metadata: Metadata = {
@@ -87,6 +89,10 @@ async function ClienteContent({
         throw error;
       }
 
+      const mattersResult = await listMatters({
+        clientId: client.id,
+        pageSize: 50,
+      });
       const canManageArchive =
         activeContext.role === "OWNER" || activeContext.role === "ADMIN";
       const document = formatClientDocument(client.personType, client.document);
@@ -190,6 +196,71 @@ async function ClienteContent({
                   </dd>
                 </div>
               </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <CardTitle>Atendimentos</CardTitle>
+              {!client.archivedAt ? (
+                <Button asChild size="sm">
+                  <Link
+                    href={buildPath("/atendimentos/novo", {
+                      org: organizationId,
+                      clientId: client.id,
+                    })}
+                  >
+                    Novo atendimento
+                  </Link>
+                </Button>
+              ) : null}
+            </CardHeader>
+            <CardContent>
+              {mattersResult.items.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhum atendimento cadastrado para este cliente.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {mattersResult.items.map((matter) => (
+                    <li
+                      key={matter.id}
+                      className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={buildPath(`/atendimentos/${matter.id}`, {
+                              org: organizationId,
+                            })}
+                            className="font-medium underline-offset-4 hover:underline"
+                          >
+                            {matter.title}
+                          </Link>
+                          <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                            {MATTER_STATUS_LABELS[matter.status]}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+                          {matter.area ? <span>{matter.area}</span> : null}
+                          <span>
+                            Aberto em {formatDateTime(matter.openedAt)}
+                          </span>
+                        </div>
+                      </div>
+                      <Button asChild variant="outline" size="sm">
+                        <Link
+                          href={buildPath(`/atendimentos/${matter.id}`, {
+                            org: organizationId,
+                          })}
+                        >
+                          Ver detalhes
+                        </Link>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
 

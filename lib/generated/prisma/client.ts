@@ -76,3 +76,8 @@ export type Membership = Prisma.MembershipModel
  * 
  */
 export type Client = Prisma.ClientModel
+/**
+ * Model Matter
+ * 
+ */
+export type Matter = Prisma.MatterModel

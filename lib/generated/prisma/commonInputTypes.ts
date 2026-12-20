@@ -182,6 +182,23 @@ export type EnumPersonTypeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
 }
 
+export type EnumMatterStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.MatterStatus | Prisma.EnumMatterStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMatterStatusFilter<$PrismaModel> | $Enums.MatterStatus
+}
+
+export type EnumMatterStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.MatterStatus | Prisma.EnumMatterStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMatterStatusWithAggregatesFilter<$PrismaModel> | $Enums.MatterStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumMatterStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumMatterStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -361,6 +378,23 @@ export type NestedEnumPersonTypeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPersonTypeFilter<$PrismaModel>
+}
+
+export type NestedEnumMatterStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.MatterStatus | Prisma.EnumMatterStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMatterStatusFilter<$PrismaModel> | $Enums.MatterStatus
+}
+
+export type NestedEnumMatterStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.MatterStatus | Prisma.EnumMatterStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.MatterStatus[] | Prisma.ListEnumMatterStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumMatterStatusWithAggregatesFilter<$PrismaModel> | $Enums.MatterStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumMatterStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumMatterStatusFilter<$PrismaModel>
 }
 
 

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Painel" },
   { href: "/clientes", label: "Clientes" },
+  { href: "/atendimentos", label: "Atendimentos" },
 ];
 
 function AppNavLinks({

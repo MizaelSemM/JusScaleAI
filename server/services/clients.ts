@@ -203,3 +203,19 @@ export async function restoreClient(clientId: unknown): Promise<Client> {
     throw error;
   }
 }
+
+export type ClientOption = {
+  id: string;
+  name: string;
+  archivedAt: Date | null;
+};
+
+export async function listClientOptions(options?: {
+  activeOnly?: boolean;
+}): Promise<ClientOption[]> {
+  return tenantDb().client.findMany({
+    where: options?.activeOnly ? { archivedAt: null } : undefined,
+    select: { id: true, name: true, archivedAt: true },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+  });
+}

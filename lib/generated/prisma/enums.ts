@@ -24,3 +24,14 @@ export const PersonType = {
 } as const
 
 export type PersonType = (typeof PersonType)[keyof typeof PersonType]
+
+
+export const MatterStatus = {
+  ABERTO: 'ABERTO',
+  EM_ANDAMENTO: 'EM_ANDAMENTO',
+  AGUARDANDO_CLIENTE: 'AGUARDANDO_CLIENTE',
+  CONCLUIDO: 'CONCLUIDO',
+  ARQUIVADO: 'ARQUIVADO'
+} as const
+
+export type MatterStatus = (typeof MatterStatus)[keyof typeof MatterStatus]

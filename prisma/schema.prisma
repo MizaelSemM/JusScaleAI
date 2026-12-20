@@ -22,6 +22,16 @@ enum PersonType {
   @@map("client_person_type")
 }
 
+enum MatterStatus {
+  ABERTO
+  EM_ANDAMENTO
+  AGUARDANDO_CLIENTE
+  CONCLUIDO
+  ARQUIVADO
+
+  @@map("matter_status")
+}
+
 model User {
   id            String       @id @default(cuid())
   name          String
@@ -121,10 +131,31 @@ model Client {
   archivedAt     DateTime?  @map("archived_at")
   createdAt      DateTime   @default(now()) @map("created_at")
   updatedAt      DateTime   @updatedAt @map("updated_at")
+  matters        Matter[]
 
   @@unique([id, organizationId])
   @@unique([organizationId, document])
   @@index([organizationId, name])
   @@index([organizationId, archivedAt])
   @@map("clients")
+}
+
+model Matter {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  clientId       String       @map("client_id")
+  title          String
+  description    String?
+  area           String?
+  status         MatterStatus @default(ABERTO)
+  openedAt       DateTime     @default(now()) @map("opened_at")
+  closedAt       DateTime?    @map("closed_at")
+  archivedAt     DateTime?    @map("archived_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  client         Client       @relation(fields: [clientId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, clientId])
+  @@index([organizationId, status])
+  @@map("atendimentos")
 }
