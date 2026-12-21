@@ -239,6 +239,7 @@ export type MatterWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Matter"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Matter"> | Date | string
   client?: Prisma.XOR<Prisma.ClientScalarRelationFilter, Prisma.ClientWhereInput>
+  collectionLinks?: Prisma.CollectionLinkListRelationFilter
 }
 
 export type MatterOrderByWithRelationInput = {
@@ -255,10 +256,12 @@ export type MatterOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   client?: Prisma.ClientOrderByWithRelationInput
+  collectionLinks?: Prisma.CollectionLinkOrderByRelationAggregateInput
 }
 
 export type MatterWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  id_organizationId?: Prisma.MatterIdOrganizationIdCompoundUniqueInput
   AND?: Prisma.MatterWhereInput | Prisma.MatterWhereInput[]
   OR?: Prisma.MatterWhereInput[]
   NOT?: Prisma.MatterWhereInput | Prisma.MatterWhereInput[]
@@ -274,7 +277,8 @@ export type MatterWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Matter"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Matter"> | Date | string
   client?: Prisma.XOR<Prisma.ClientScalarRelationFilter, Prisma.ClientWhereInput>
-}, "id">
+  collectionLinks?: Prisma.CollectionLinkListRelationFilter
+}, "id" | "id_organizationId">
 
 export type MatterOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -324,6 +328,7 @@ export type MatterCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutMattersInput
+  collectionLinks?: Prisma.CollectionLinkCreateNestedManyWithoutMatterInput
 }
 
 export type MatterUncheckedCreateInput = {
@@ -339,6 +344,7 @@ export type MatterUncheckedCreateInput = {
   archivedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedCreateNestedManyWithoutMatterInput
 }
 
 export type MatterUpdateInput = {
@@ -353,6 +359,7 @@ export type MatterUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutMattersNestedInput
+  collectionLinks?: Prisma.CollectionLinkUpdateManyWithoutMatterNestedInput
 }
 
 export type MatterUncheckedUpdateInput = {
@@ -368,6 +375,7 @@ export type MatterUncheckedUpdateInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedUpdateManyWithoutMatterNestedInput
 }
 
 export type MatterCreateManyInput = {
@@ -423,6 +431,11 @@ export type MatterOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type MatterIdOrganizationIdCompoundUniqueInput = {
+  id: string
+  organizationId: string
+}
+
 export type MatterCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
@@ -466,6 +479,11 @@ export type MatterMinOrderByAggregateInput = {
   archivedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type MatterScalarRelationFilter = {
+  is?: Prisma.MatterWhereInput
+  isNot?: Prisma.MatterWhereInput
 }
 
 export type MatterCreateNestedManyWithoutClientInput = {
@@ -514,6 +532,20 @@ export type EnumMatterStatusFieldUpdateOperationsInput = {
   set?: $Enums.MatterStatus
 }
 
+export type MatterCreateNestedOneWithoutCollectionLinksInput = {
+  create?: Prisma.XOR<Prisma.MatterCreateWithoutCollectionLinksInput, Prisma.MatterUncheckedCreateWithoutCollectionLinksInput>
+  connectOrCreate?: Prisma.MatterCreateOrConnectWithoutCollectionLinksInput
+  connect?: Prisma.MatterWhereUniqueInput
+}
+
+export type MatterUpdateOneRequiredWithoutCollectionLinksNestedInput = {
+  create?: Prisma.XOR<Prisma.MatterCreateWithoutCollectionLinksInput, Prisma.MatterUncheckedCreateWithoutCollectionLinksInput>
+  connectOrCreate?: Prisma.MatterCreateOrConnectWithoutCollectionLinksInput
+  upsert?: Prisma.MatterUpsertWithoutCollectionLinksInput
+  connect?: Prisma.MatterWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MatterUpdateToOneWithWhereWithoutCollectionLinksInput, Prisma.MatterUpdateWithoutCollectionLinksInput>, Prisma.MatterUncheckedUpdateWithoutCollectionLinksInput>
+}
+
 export type MatterCreateWithoutClientInput = {
   id?: string
   title: string
@@ -525,6 +557,7 @@ export type MatterCreateWithoutClientInput = {
   archivedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  collectionLinks?: Prisma.CollectionLinkCreateNestedManyWithoutMatterInput
 }
 
 export type MatterUncheckedCreateWithoutClientInput = {
@@ -538,6 +571,7 @@ export type MatterUncheckedCreateWithoutClientInput = {
   archivedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedCreateNestedManyWithoutMatterInput
 }
 
 export type MatterCreateOrConnectWithoutClientInput = {
@@ -584,6 +618,80 @@ export type MatterScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Matter"> | Date | string
 }
 
+export type MatterCreateWithoutCollectionLinksInput = {
+  id?: string
+  title: string
+  description?: string | null
+  area?: string | null
+  status?: $Enums.MatterStatus
+  openedAt?: Date | string
+  closedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  client: Prisma.ClientCreateNestedOneWithoutMattersInput
+}
+
+export type MatterUncheckedCreateWithoutCollectionLinksInput = {
+  id?: string
+  organizationId: string
+  clientId: string
+  title: string
+  description?: string | null
+  area?: string | null
+  status?: $Enums.MatterStatus
+  openedAt?: Date | string
+  closedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type MatterCreateOrConnectWithoutCollectionLinksInput = {
+  where: Prisma.MatterWhereUniqueInput
+  create: Prisma.XOR<Prisma.MatterCreateWithoutCollectionLinksInput, Prisma.MatterUncheckedCreateWithoutCollectionLinksInput>
+}
+
+export type MatterUpsertWithoutCollectionLinksInput = {
+  update: Prisma.XOR<Prisma.MatterUpdateWithoutCollectionLinksInput, Prisma.MatterUncheckedUpdateWithoutCollectionLinksInput>
+  create: Prisma.XOR<Prisma.MatterCreateWithoutCollectionLinksInput, Prisma.MatterUncheckedCreateWithoutCollectionLinksInput>
+  where?: Prisma.MatterWhereInput
+}
+
+export type MatterUpdateToOneWithWhereWithoutCollectionLinksInput = {
+  where?: Prisma.MatterWhereInput
+  data: Prisma.XOR<Prisma.MatterUpdateWithoutCollectionLinksInput, Prisma.MatterUncheckedUpdateWithoutCollectionLinksInput>
+}
+
+export type MatterUpdateWithoutCollectionLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  area?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumMatterStatusFieldUpdateOperationsInput | $Enums.MatterStatus
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  client?: Prisma.ClientUpdateOneRequiredWithoutMattersNestedInput
+}
+
+export type MatterUncheckedUpdateWithoutCollectionLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  clientId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  area?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumMatterStatusFieldUpdateOperationsInput | $Enums.MatterStatus
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type MatterCreateManyClientInput = {
   id?: string
   title: string
@@ -608,6 +716,7 @@ export type MatterUpdateWithoutClientInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionLinks?: Prisma.CollectionLinkUpdateManyWithoutMatterNestedInput
 }
 
 export type MatterUncheckedUpdateWithoutClientInput = {
@@ -621,6 +730,7 @@ export type MatterUncheckedUpdateWithoutClientInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedUpdateManyWithoutMatterNestedInput
 }
 
 export type MatterUncheckedUpdateManyWithoutClientInput = {
@@ -637,6 +747,35 @@ export type MatterUncheckedUpdateManyWithoutClientInput = {
 }
 
 
+/**
+ * Count Type MatterCountOutputType
+ */
+
+export type MatterCountOutputType = {
+  collectionLinks: number
+}
+
+export type MatterCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  collectionLinks?: boolean | MatterCountOutputTypeCountCollectionLinksArgs
+}
+
+/**
+ * MatterCountOutputType without action
+ */
+export type MatterCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MatterCountOutputType
+   */
+  select?: Prisma.MatterCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * MatterCountOutputType without action
+ */
+export type MatterCountOutputTypeCountCollectionLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CollectionLinkWhereInput
+}
+
 
 export type MatterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -652,6 +791,8 @@ export type MatterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   createdAt?: boolean
   updatedAt?: boolean
   client?: boolean | Prisma.ClientDefaultArgs<ExtArgs>
+  collectionLinks?: boolean | Prisma.Matter$collectionLinksArgs<ExtArgs>
+  _count?: boolean | Prisma.MatterCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["matter"]>
 
 export type MatterSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -704,6 +845,8 @@ export type MatterSelectScalar = {
 export type MatterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "clientId" | "title" | "description" | "area" | "status" | "openedAt" | "closedAt" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["matter"]>
 export type MatterInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   client?: boolean | Prisma.ClientDefaultArgs<ExtArgs>
+  collectionLinks?: boolean | Prisma.Matter$collectionLinksArgs<ExtArgs>
+  _count?: boolean | Prisma.MatterCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type MatterIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   client?: boolean | Prisma.ClientDefaultArgs<ExtArgs>
@@ -716,6 +859,7 @@ export type $MatterPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
   name: "Matter"
   objects: {
     client: Prisma.$ClientPayload<ExtArgs>
+    collectionLinks: Prisma.$CollectionLinkPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1125,6 +1269,7 @@ readonly fields: MatterFieldRefs;
 export interface Prisma__MatterClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   client<T extends Prisma.ClientDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClientDefaultArgs<ExtArgs>>): Prisma.Prisma__ClientClient<runtime.Types.Result.GetResult<Prisma.$ClientPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  collectionLinks<T extends Prisma.Matter$collectionLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Matter$collectionLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1564,6 +1709,30 @@ export type MatterDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Limit how many Matters to delete.
    */
   limit?: number
+}
+
+/**
+ * Matter.collectionLinks
+ */
+export type Matter$collectionLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CollectionLink
+   */
+  select?: Prisma.CollectionLinkSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CollectionLink
+   */
+  omit?: Prisma.CollectionLinkOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CollectionLinkInclude<ExtArgs> | null
+  where?: Prisma.CollectionLinkWhereInput
+  orderBy?: Prisma.CollectionLinkOrderByWithRelationInput | Prisma.CollectionLinkOrderByWithRelationInput[]
+  cursor?: Prisma.CollectionLinkWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CollectionLinkScalarFieldEnum | Prisma.CollectionLinkScalarFieldEnum[]
 }
 
 /**

@@ -407,7 +407,8 @@ export const ModelName = {
   Matter: 'Matter',
   Form: 'Form',
   FormVersion: 'FormVersion',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  CollectionLink: 'CollectionLink'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +424,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "organization" | "membership" | "client" | "matter" | "form" | "formVersion" | "auditLog"
+    modelProps: "user" | "session" | "account" | "verification" | "organization" | "membership" | "client" | "matter" | "form" | "formVersion" | "auditLog" | "collectionLink"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1241,6 +1242,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CollectionLink: {
+      payload: Prisma.$CollectionLinkPayload<ExtArgs>
+      fields: Prisma.CollectionLinkFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CollectionLinkFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CollectionLinkFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>
+        }
+        findFirst: {
+          args: Prisma.CollectionLinkFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CollectionLinkFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>
+        }
+        findMany: {
+          args: Prisma.CollectionLinkFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>[]
+        }
+        create: {
+          args: Prisma.CollectionLinkCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>
+        }
+        createMany: {
+          args: Prisma.CollectionLinkCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CollectionLinkCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>[]
+        }
+        delete: {
+          args: Prisma.CollectionLinkDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>
+        }
+        update: {
+          args: Prisma.CollectionLinkUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>
+        }
+        deleteMany: {
+          args: Prisma.CollectionLinkDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CollectionLinkUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CollectionLinkUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>[]
+        }
+        upsert: {
+          args: Prisma.CollectionLinkUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionLinkPayload>
+        }
+        aggregate: {
+          args: Prisma.CollectionLinkAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCollectionLink>
+        }
+        groupBy: {
+          args: Prisma.CollectionLinkGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionLinkGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CollectionLinkCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionLinkCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1442,6 +1517,25 @@ export const AuditLogScalarFieldEnum = {
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
+export const CollectionLinkScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  matterId: 'matterId',
+  formVersionId: 'formVersionId',
+  tokenHash: 'tokenHash',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  createdByUserId: 'createdByUserId',
+  lastAccessedAt: 'lastAccessedAt',
+  accessCount: 'accessCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CollectionLinkScalarFieldEnum = (typeof CollectionLinkScalarFieldEnum)[keyof typeof CollectionLinkScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1612,6 +1706,20 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'CollectionLinkStatus'
+ */
+export type EnumCollectionLinkStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionLinkStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'CollectionLinkStatus[]'
+ */
+export type ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionLinkStatus[]'>
     
 
 
@@ -1790,6 +1898,7 @@ export type GlobalOmitConfig = {
   form?: Prisma.FormOmit
   formVersion?: Prisma.FormVersionOmit
   auditLog?: Prisma.AuditLogOmit
+  collectionLink?: Prisma.CollectionLinkOmit
 }
 
 /* Types for Logging */

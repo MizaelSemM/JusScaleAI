@@ -11,6 +11,7 @@ const AUDIT_FIELD_VALUES = [
   ...AUDIT_ENTITY_FIELDS.client,
   ...AUDIT_ENTITY_FIELDS.matter,
   ...AUDIT_ENTITY_FIELDS.form,
+  ...AUDIT_ENTITY_FIELDS.collection_link,
 ] as const;
 
 const auditFieldSchema = z.enum(AUDIT_FIELD_VALUES, {

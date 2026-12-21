@@ -72,3 +72,8 @@ export type FormVersion = Prisma.FormVersionModel
  * 
  */
 export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model CollectionLink
+ * 
+ */
+export type CollectionLink = Prisma.CollectionLinkModel

@@ -46,6 +46,7 @@ type SentryEvent = ErrorEvent & {
   tags?: Record<string, string>;
   extra?: Record<string, unknown>;
   breadcrumbs?: SentryBreadcrumb[];
+  transaction?: string;
 };
 
 function stripSensitiveHeaders(
@@ -60,14 +61,29 @@ function stripSensitiveHeaders(
   return cleaned;
 }
 
+/**
+ * Remove o segmento do token de coleta da URL (/c/<token> -> /c/[token]).
+ * O token é secreto de acesso: nunca pode chegar ao Sentry em URL,
+ * breadcrumb ou nome de transação.
+ */
+export function stripCollectionToken(
+  value: string | undefined,
+): string | undefined {
+  if (!value) {
+    return value;
+  }
+
+  return value.replace(/\/c\/[^/?#]+/gi, "/c/[token]");
+}
+
 function stripQueryString(url: string | undefined): string | undefined {
   if (!url) return url;
   try {
     const u = new URL(url);
     u.search = "";
-    return u.toString();
+    return stripCollectionToken(u.toString());
   } catch {
-    return url;
+    return stripCollectionToken(url);
   }
 }
 
@@ -100,11 +116,16 @@ export function sanitizeEvent(event: SentryEvent): SentryEvent {
   event.tags = undefined;
   event.extra = undefined;
 
-  // Breadcrumbs: remove dados de requisição e limita quantidade
+  // Nome da transação pode conter a URL com o token de coleta.
+  event.transaction = stripCollectionToken(event.transaction);
+
+  // Breadcrumbs: remove dados de requisição, limpa o token de mensagens e URL
+  // e limita quantidade.
   if (event.breadcrumbs) {
     event.breadcrumbs = event.breadcrumbs
       .map((breadcrumb) => {
         breadcrumb.data = undefined;
+        breadcrumb.message = stripCollectionToken(breadcrumb.message);
         return breadcrumb;
       })
       .slice(0, 10);
@@ -136,5 +157,6 @@ export function beforeBreadcrumb(
   if (breadcrumb.type === "http" && breadcrumb.data) {
     breadcrumb.data = undefined;
   }
+  breadcrumb.message = stripCollectionToken(breadcrumb.message);
   return breadcrumb;
 }

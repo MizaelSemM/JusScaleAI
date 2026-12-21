@@ -3,7 +3,7 @@ import { AuditError, ForbiddenError } from "@/server/errors";
 
 const mocks = vi.hoisted(() => ({
   tenantDb: vi.fn(),
-  requireTenantContext: vi.fn(),
+  requireAuthenticatedTenantContext: vi.fn(),
 }));
 
 vi.mock("@/lib/tenant-prisma", () => ({
@@ -11,7 +11,7 @@ vi.mock("@/lib/tenant-prisma", () => ({
 }));
 
 vi.mock("@/lib/tenant-context", () => ({
-  requireTenantContext: mocks.requireTenantContext,
+  requireAuthenticatedTenantContext: mocks.requireAuthenticatedTenantContext,
 }));
 
 import * as auditService from "@/server/services/audit";
@@ -46,7 +46,7 @@ describe("server/services/audit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.tenantDb.mockReturnValue(db);
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-1",
       role: "OWNER",
@@ -146,7 +146,7 @@ describe("server/services/audit", () => {
   });
 
   it("lista logs apenas para OWNER/ADMIN com filtros e paginação", async () => {
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-2",
       role: "MEMBER",
@@ -156,7 +156,7 @@ describe("server/services/audit", () => {
     await expect(listAuditActors()).rejects.toBeInstanceOf(ForbiddenError);
     expect(db.auditLog.findMany).not.toHaveBeenCalled();
 
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-3",
       role: "ADMIN",
@@ -198,7 +198,7 @@ describe("server/services/audit", () => {
   });
 
   it("lista atores distintos apenas para OWNER/ADMIN", async () => {
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-3",
       role: "OWNER",

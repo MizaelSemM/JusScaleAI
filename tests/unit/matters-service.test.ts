@@ -10,7 +10,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   tenantDb: vi.fn(),
-  requireTenantContext: vi.fn(),
+  requireAuthenticatedTenantContext: vi.fn(),
 }));
 
 vi.mock("@/lib/tenant-prisma", () => ({
@@ -18,7 +18,7 @@ vi.mock("@/lib/tenant-prisma", () => ({
 }));
 
 vi.mock("@/lib/tenant-context", () => ({
-  requireTenantContext: mocks.requireTenantContext,
+  requireAuthenticatedTenantContext: mocks.requireAuthenticatedTenantContext,
 }));
 
 import {
@@ -76,7 +76,7 @@ describe("server/services/matters", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.tenantDb.mockReturnValue(db);
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-1",
       role: "OWNER",
@@ -375,7 +375,7 @@ describe("server/services/matters", () => {
   });
 
   it("só permite que OWNER/ADMIN arquivem, de forma idempotente", async () => {
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-2",
       role: "MEMBER",
@@ -386,7 +386,7 @@ describe("server/services/matters", () => {
     );
     expect(db.matter.findFirst).not.toHaveBeenCalled();
 
-    mocks.requireTenantContext.mockReturnValue({
+    mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
       userId: "user-1",
       role: "ADMIN",

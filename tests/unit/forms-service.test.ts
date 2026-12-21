@@ -10,7 +10,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   tenantDb: vi.fn(),
-  requireTenantContext: vi.fn(),
+  requireAuthenticatedTenantContext: vi.fn(),
 }));
 
 vi.mock("@/lib/tenant-prisma", () => ({
@@ -18,7 +18,7 @@ vi.mock("@/lib/tenant-prisma", () => ({
 }));
 
 vi.mock("@/lib/tenant-context", () => ({
-  requireTenantContext: mocks.requireTenantContext,
+  requireAuthenticatedTenantContext: mocks.requireAuthenticatedTenantContext,
 }));
 
 import {
@@ -110,7 +110,7 @@ type Context = {
 };
 
 function setRole(role: Context["role"]) {
-  mocks.requireTenantContext.mockReturnValue({
+  mocks.requireAuthenticatedTenantContext.mockReturnValue({
     organizationId: "org-1",
     userId: "user-1",
     role,

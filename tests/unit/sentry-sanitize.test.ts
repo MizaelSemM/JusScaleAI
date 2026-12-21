@@ -176,4 +176,51 @@ describe("lib/sentry sanitizeEvent (PII)", () => {
     expect(event).not.toBeNull();
     expect(event.message).toBe("erro genérico");
   });
+
+  it("remove o token de coleta de URL, transação e breadcrumbs", () => {
+    const token = "abc123DEF456_ghi789-jkl012MNO345pqr678";
+    const event = sanitizeEvent({
+      message: "erro na rota pública",
+      level: "error",
+      transaction: `GET /c/${token}`,
+      request: {
+        method: "GET",
+        url: `https://app.jusscale.ai/c/${token}?foo=bar`,
+        headers: {},
+      },
+      breadcrumbs: [
+        {
+          type: "navigation",
+          category: "navigation",
+          message: `navegou para /c/${token}`,
+        },
+        {
+          type: "http",
+          category: "http",
+          data: { url: `https://app.jusscale.ai/c/${token}` },
+        },
+      ],
+    } as unknown as Parameters<typeof sanitizeEvent>[0]);
+
+    const serialized = JSON.stringify(event);
+    expect(serialized).not.toContain(token);
+    expect(event.transaction).toBe("GET /c/[token]");
+    expect(event.request?.url).toContain("/c/[token]");
+    expect(event.request?.url).not.toContain("?foo=bar");
+    expect(event.breadcrumbs?.[0]?.message).toBe("navegou para /c/[token]");
+    expect(event.breadcrumbs?.[1]?.data).toBeUndefined();
+  });
+
+  it("beforeBreadcrumb remove o token inclusive sem sanitizeEvent", async () => {
+    const { beforeBreadcrumb } = await import("@/lib/sentry");
+    const token = "TOKEN_SUPER_SECRETO_123456";
+    const breadcrumb = beforeBreadcrumb({
+      type: "navigation",
+      category: "navigation",
+      message: `/c/${token}`,
+    });
+
+    expect(breadcrumb?.message).toBe("/c/[token]");
+    expect(JSON.stringify(breadcrumb)).not.toContain(token);
+  });
 });

@@ -13,7 +13,7 @@ import {
   matterStatusSchema,
   updateMatterSchema,
 } from "@/lib/schemas/matter";
-import { requireTenantContext } from "@/lib/tenant-context";
+import { requireAuthenticatedTenantContext } from "@/lib/tenant-context";
 import { tenantDb } from "@/lib/tenant-prisma";
 import {
   ClientArchivedError,
@@ -64,7 +64,7 @@ function parseMatterId(matterId: unknown): string {
 }
 
 function assertCanManageArchive(): void {
-  const { role } = requireTenantContext();
+  const { role } = requireAuthenticatedTenantContext();
 
   if (!ADMIN_ROLES.has(role)) {
     throw new ForbiddenError(

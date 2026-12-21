@@ -1,4 +1,9 @@
-export const AUDIT_ENTITY_TYPES = ["client", "matter", "form"] as const;
+export const AUDIT_ENTITY_TYPES = [
+  "client",
+  "matter",
+  "form",
+  "collection_link",
+] as const;
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 
@@ -15,6 +20,8 @@ export const AUDIT_ACTIONS = [
   "form.updated",
   "form.published",
   "form.archived",
+  "collection_link.created",
+  "collection_link.revoked",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -23,6 +30,7 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<AuditEntityType, string> = {
   client: "Cliente",
   matter: "Atendimento",
   form: "Formulário",
+  collection_link: "Link de coleta",
 };
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -38,6 +46,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   "form.updated": "Formulário atualizado",
   "form.published": "Formulário publicado",
   "form.archived": "Formulário arquivado",
+  "collection_link.created": "Link de coleta criado",
+  "collection_link.revoked": "Link de coleta revogado",
 };
 
 export const AUDIT_ENTITY_FIELDS = {
@@ -60,6 +70,7 @@ export const AUDIT_ENTITY_FIELDS = {
     "archivedAt",
   ],
   form: ["name", "description", "area", "status"],
+  collection_link: ["matterId", "formVersionId", "expiresAt", "status"],
 } as const satisfies Record<AuditEntityType, readonly string[]>;
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
@@ -76,6 +87,9 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   area: "Área",
   status: "Status",
   closedAt: "Conclusão",
+  matterId: "Atendimento",
+  formVersionId: "Versão do formulário",
+  expiresAt: "Expiração",
 };
 
 function valuesEqual(before: unknown, after: unknown): boolean {

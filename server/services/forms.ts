@@ -8,7 +8,7 @@ import {
   listFormsSchema,
   updateFormDraftSchema,
 } from "@/lib/schemas/form";
-import { requireTenantContext } from "@/lib/tenant-context";
+import { requireAuthenticatedTenantContext } from "@/lib/tenant-context";
 import { tenantDb } from "@/lib/tenant-prisma";
 import {
   ForbiddenError,
@@ -59,7 +59,7 @@ function isArchivedForm(form: Pick<Form, "status" | "archivedAt">): boolean {
 }
 
 function assertCanManageForm(): void {
-  const { role } = requireTenantContext();
+  const { role } = requireAuthenticatedTenantContext();
 
   if (!ADMIN_ROLES.has(role)) {
     throw new ForbiddenError(
@@ -303,7 +303,7 @@ export async function publishForm(
       throw new FormWithoutFieldsError();
     }
 
-    const context = requireTenantContext();
+    const context = requireAuthenticatedTenantContext();
     const nextVersion = existing.currentVersion + 1;
     const publishedAt = new Date();
 

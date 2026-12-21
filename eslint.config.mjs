@@ -49,6 +49,9 @@ const eslintConfig = defineConfig([
       "lib/tenant-prisma.ts",
       "lib/session.ts",
       "server/services/signup.ts",
+      // Tarefa 007: único módulo público que resolve tokenHash -> organizationId
+      // fora de contexto autenticado. Nenhum outro código público usa prismaBase.
+      "server/services/public-links.ts",
       "prisma/seed.ts",
       "prisma.config.ts",
       "tests/**",

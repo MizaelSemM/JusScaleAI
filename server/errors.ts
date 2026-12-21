@@ -117,3 +117,30 @@ export class InvalidFormDefinitionError extends DomainError {
     super("A definição do formulário é inválida.", "INVALID_FORM_DEFINITION");
   }
 }
+
+export class CollectionLinkNotFoundError extends DomainError {
+  constructor() {
+    super("Link de coleta não encontrado.", "COLLECTION_LINK_NOT_FOUND");
+  }
+}
+
+export class FormNotPublishedError extends DomainError {
+  constructor() {
+    super(
+      "O formulário precisa estar publicado para gerar um link de coleta.",
+      "FORM_NOT_PUBLISHED",
+    );
+  }
+}
+
+export class CollectionLinkExpiredError extends DomainError {
+  constructor() {
+    super("Link de coleta expirado.", "COLLECTION_LINK_EXPIRED");
+  }
+}
+
+export class CollectionLinkRevokedError extends DomainError {
+  constructor() {
+    super("Link de coleta revogado.", "COLLECTION_LINK_REVOKED");
+  }
+}

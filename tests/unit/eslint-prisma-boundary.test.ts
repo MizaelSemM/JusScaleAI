@@ -56,6 +56,24 @@ describe("P-12 — fronteira de importação de prismaBase no ESLint", () => {
     expect(messages).toHaveLength(1);
   });
 
+  it("libera somente public-links.ts entre os módulos de coleta pública", async () => {
+    const allowed = await prismaBoundaryMessages(
+      "server/services/public-links.ts",
+      prismaImportSample,
+    );
+    expect(allowed).toHaveLength(0);
+
+    for (const other of [
+      "server/services/collection-links.ts",
+      "server/services/public-answers.ts",
+      "app/c/[token]/page.tsx",
+    ]) {
+      const messages = await prismaBoundaryMessages(other, prismaImportSample);
+      expect(messages, other).toHaveLength(1);
+      expect(messages[0]?.message).toContain("tenantDb()");
+    }
+  });
+
   it("permite import nos arquivos do allowlist mínimo", async () => {
     const allowedPaths = [
       "lib/prisma.ts",
@@ -63,6 +81,8 @@ describe("P-12 — fronteira de importação de prismaBase no ESLint", () => {
       "lib/auth.ts",
       "lib/tenant-prisma.ts",
       "server/services/signup.ts",
+      // Tarefa 007: única exceção pública, resolução de tokenHash -> tenant.
+      "server/services/public-links.ts",
       "prisma/seed.ts",
       "prisma.config.ts",
       "tests/integration/tenant-isolation.test.ts",

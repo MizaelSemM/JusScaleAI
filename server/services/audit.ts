@@ -1,6 +1,6 @@
 import type { AuditLog, Prisma } from "@/lib/generated/prisma/client";
 import { listAuditLogsSchema, recordAuditSchema } from "@/lib/schemas/audit";
-import { requireTenantContext } from "@/lib/tenant-context";
+import { requireAuthenticatedTenantContext } from "@/lib/tenant-context";
 import { tenantDb } from "@/lib/tenant-prisma";
 import { AuditError, ForbiddenError } from "@/server/errors";
 
@@ -21,7 +21,7 @@ export type AuditLogListResult = {
 };
 
 function assertCanViewAudit(): void {
-  const { role } = requireTenantContext();
+  const { role } = requireAuthenticatedTenantContext();
 
   if (!ADMIN_ROLES.has(role)) {
     throw new ForbiddenError(
@@ -40,7 +40,7 @@ export async function recordAudit(
     throw new AuditError();
   }
 
-  const context = requireTenantContext();
+  const context = requireAuthenticatedTenantContext();
   const data = parsed.data;
   const db = client ?? tenantDb();
 

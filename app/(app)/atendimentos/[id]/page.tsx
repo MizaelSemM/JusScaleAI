@@ -23,8 +23,13 @@ import {
 } from "../../page-organization";
 import { OrganizationSelector } from "../../organization-selector";
 import { MatterNotFoundError } from "@/server/errors";
+import {
+  listCollectionLinksForMatter,
+  listPublishedFormVersions,
+} from "@/server/services/collection-links";
 import { getMatter } from "@/server/services/matters";
 import { archiveMatterAction, changeMatterStatusAction } from "../actions";
+import { CollectionSection } from "./collection-section";
 import { MatterStatusForm } from "../matter-status-form";
 
 export const metadata: Metadata = {
@@ -114,6 +119,11 @@ async function AtendimentoContent({
       const clientHref = buildPath(`/clientes/${matter.client.id}`, {
         org: organizationId,
       });
+
+      const [publishedForms, links] = await Promise.all([
+        listPublishedFormVersions(),
+        listCollectionLinksForMatter(matter.id),
+      ]);
 
       return (
         <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6 md:p-10">
@@ -263,6 +273,14 @@ async function AtendimentoContent({
               )}
             </CardContent>
           </Card>
+
+          <CollectionSection
+            matterId={matter.id}
+            organizationId={organizationId}
+            forms={publishedForms}
+            links={links}
+            canCreate={!isArchived}
+          />
 
           <p className="text-xs text-muted-foreground">
             Cadastrado em {formatDateTime(matter.createdAt)} · Atualizado em{" "}

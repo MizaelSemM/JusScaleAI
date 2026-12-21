@@ -345,6 +345,23 @@ export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonNullableFilter<$PrismaModel>
 }
 
+export type EnumCollectionLinkStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionLinkStatus | Prisma.EnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel> | $Enums.CollectionLinkStatus
+}
+
+export type EnumCollectionLinkStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionLinkStatus | Prisma.EnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionLinkStatusWithAggregatesFilter<$PrismaModel> | $Enums.CollectionLinkStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -633,6 +650,23 @@ export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
   gt?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   gte?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
+}
+
+export type NestedEnumCollectionLinkStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionLinkStatus | Prisma.EnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel> | $Enums.CollectionLinkStatus
+}
+
+export type NestedEnumCollectionLinkStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionLinkStatus | Prisma.EnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionLinkStatus[] | Prisma.ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionLinkStatusWithAggregatesFilter<$PrismaModel> | $Enums.CollectionLinkStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
 }
 
 

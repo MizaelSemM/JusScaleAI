@@ -61,7 +61,8 @@ export const ModelName = {
   Matter: 'Matter',
   Form: 'Form',
   FormVersion: 'FormVersion',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  CollectionLink: 'CollectionLink'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -240,6 +241,25 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const CollectionLinkScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  matterId: 'matterId',
+  formVersionId: 'formVersionId',
+  tokenHash: 'tokenHash',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  createdByUserId: 'createdByUserId',
+  lastAccessedAt: 'lastAccessedAt',
+  accessCount: 'accessCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CollectionLinkScalarFieldEnum = (typeof CollectionLinkScalarFieldEnum)[keyof typeof CollectionLinkScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -44,3 +44,12 @@ export const FormStatus = {
 } as const
 
 export type FormStatus = (typeof FormStatus)[keyof typeof FormStatus]
+
+
+export const CollectionLinkStatus = {
+  ATIVO: 'ATIVO',
+  EXPIRADO: 'EXPIRADO',
+  REVOGADO: 'REVOGADO'
+} as const
+
+export type CollectionLinkStatus = (typeof CollectionLinkStatus)[keyof typeof CollectionLinkStatus]

@@ -82,6 +82,49 @@ describe("schema de auditoria — recordAuditSchema", () => {
     ).toEqual([]);
   });
 
+  it("aceita ações de link de coleta somente com campos permitidos", () => {
+    const created = recordAuditSchema.parse({
+      entityType: "collection_link",
+      entityId: "link-1",
+      action: "collection_link.created",
+      changedFields: ["matterId", "formVersionId", "expiresAt"],
+    });
+
+    expect(created.changedFields).toEqual([
+      "matterId",
+      "formVersionId",
+      "expiresAt",
+    ]);
+    expect(created.metadata).toBeUndefined();
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "collection_link",
+        entityId: "link-1",
+        action: "collection_link.revoked",
+        changedFields: ["status"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "collection_link",
+        entityId: "link-1",
+        action: "collection_link.created",
+        changedFields: ["tokenHash", "token"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "collection_link",
+        entityId: "link-1",
+        action: "form.created",
+        changedFields: ["name"],
+      }).success,
+    ).toBe(false);
+  });
+
   it("aceita status_changed com metadados de status válidos", () => {
     const parsed = recordAuditSchema.parse({
       entityType: "matter",

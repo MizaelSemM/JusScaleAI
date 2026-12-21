@@ -237,6 +237,7 @@ export type FormVersionWhereInput = {
   publishedByUserId?: Prisma.StringFilter<"FormVersion"> | string
   createdAt?: Prisma.DateTimeFilter<"FormVersion"> | Date | string
   form?: Prisma.XOR<Prisma.FormScalarRelationFilter, Prisma.FormWhereInput>
+  collectionLinks?: Prisma.CollectionLinkListRelationFilter
 }
 
 export type FormVersionOrderByWithRelationInput = {
@@ -249,6 +250,7 @@ export type FormVersionOrderByWithRelationInput = {
   publishedByUserId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   form?: Prisma.FormOrderByWithRelationInput
+  collectionLinks?: Prisma.CollectionLinkOrderByRelationAggregateInput
 }
 
 export type FormVersionWhereUniqueInput = Prisma.AtLeast<{
@@ -266,6 +268,7 @@ export type FormVersionWhereUniqueInput = Prisma.AtLeast<{
   publishedByUserId?: Prisma.StringFilter<"FormVersion"> | string
   createdAt?: Prisma.DateTimeFilter<"FormVersion"> | Date | string
   form?: Prisma.XOR<Prisma.FormScalarRelationFilter, Prisma.FormWhereInput>
+  collectionLinks?: Prisma.CollectionLinkListRelationFilter
 }, "id" | "id_organizationId" | "formId_version">
 
 export type FormVersionOrderByWithAggregationInput = {
@@ -306,6 +309,7 @@ export type FormVersionCreateInput = {
   publishedByUserId: string
   createdAt?: Date | string
   form: Prisma.FormCreateNestedOneWithoutVersionsInput
+  collectionLinks?: Prisma.CollectionLinkCreateNestedManyWithoutFormVersionInput
 }
 
 export type FormVersionUncheckedCreateInput = {
@@ -317,6 +321,7 @@ export type FormVersionUncheckedCreateInput = {
   publishedAt?: Date | string
   publishedByUserId: string
   createdAt?: Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedCreateNestedManyWithoutFormVersionInput
 }
 
 export type FormVersionUpdateInput = {
@@ -327,6 +332,7 @@ export type FormVersionUpdateInput = {
   publishedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   form?: Prisma.FormUpdateOneRequiredWithoutVersionsNestedInput
+  collectionLinks?: Prisma.CollectionLinkUpdateManyWithoutFormVersionNestedInput
 }
 
 export type FormVersionUncheckedUpdateInput = {
@@ -338,6 +344,7 @@ export type FormVersionUncheckedUpdateInput = {
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   publishedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedUpdateManyWithoutFormVersionNestedInput
 }
 
 export type FormVersionCreateManyInput = {
@@ -430,6 +437,11 @@ export type FormVersionSumOrderByAggregateInput = {
   version?: Prisma.SortOrder
 }
 
+export type FormVersionScalarRelationFilter = {
+  is?: Prisma.FormVersionWhereInput
+  isNot?: Prisma.FormVersionWhereInput
+}
+
 export type FormVersionCreateNestedManyWithoutFormInput = {
   create?: Prisma.XOR<Prisma.FormVersionCreateWithoutFormInput, Prisma.FormVersionUncheckedCreateWithoutFormInput> | Prisma.FormVersionCreateWithoutFormInput[] | Prisma.FormVersionUncheckedCreateWithoutFormInput[]
   connectOrCreate?: Prisma.FormVersionCreateOrConnectWithoutFormInput | Prisma.FormVersionCreateOrConnectWithoutFormInput[]
@@ -472,6 +484,20 @@ export type FormVersionUncheckedUpdateManyWithoutFormNestedInput = {
   deleteMany?: Prisma.FormVersionScalarWhereInput | Prisma.FormVersionScalarWhereInput[]
 }
 
+export type FormVersionCreateNestedOneWithoutCollectionLinksInput = {
+  create?: Prisma.XOR<Prisma.FormVersionCreateWithoutCollectionLinksInput, Prisma.FormVersionUncheckedCreateWithoutCollectionLinksInput>
+  connectOrCreate?: Prisma.FormVersionCreateOrConnectWithoutCollectionLinksInput
+  connect?: Prisma.FormVersionWhereUniqueInput
+}
+
+export type FormVersionUpdateOneRequiredWithoutCollectionLinksNestedInput = {
+  create?: Prisma.XOR<Prisma.FormVersionCreateWithoutCollectionLinksInput, Prisma.FormVersionUncheckedCreateWithoutCollectionLinksInput>
+  connectOrCreate?: Prisma.FormVersionCreateOrConnectWithoutCollectionLinksInput
+  upsert?: Prisma.FormVersionUpsertWithoutCollectionLinksInput
+  connect?: Prisma.FormVersionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.FormVersionUpdateToOneWithWhereWithoutCollectionLinksInput, Prisma.FormVersionUpdateWithoutCollectionLinksInput>, Prisma.FormVersionUncheckedUpdateWithoutCollectionLinksInput>
+}
+
 export type FormVersionCreateWithoutFormInput = {
   id?: string
   version: number
@@ -479,6 +505,7 @@ export type FormVersionCreateWithoutFormInput = {
   publishedAt?: Date | string
   publishedByUserId: string
   createdAt?: Date | string
+  collectionLinks?: Prisma.CollectionLinkCreateNestedManyWithoutFormVersionInput
 }
 
 export type FormVersionUncheckedCreateWithoutFormInput = {
@@ -488,6 +515,7 @@ export type FormVersionUncheckedCreateWithoutFormInput = {
   publishedAt?: Date | string
   publishedByUserId: string
   createdAt?: Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedCreateNestedManyWithoutFormVersionInput
 }
 
 export type FormVersionCreateOrConnectWithoutFormInput = {
@@ -530,6 +558,64 @@ export type FormVersionScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"FormVersion"> | Date | string
 }
 
+export type FormVersionCreateWithoutCollectionLinksInput = {
+  id?: string
+  version: number
+  definition: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Date | string
+  publishedByUserId: string
+  createdAt?: Date | string
+  form: Prisma.FormCreateNestedOneWithoutVersionsInput
+}
+
+export type FormVersionUncheckedCreateWithoutCollectionLinksInput = {
+  id?: string
+  organizationId: string
+  formId: string
+  version: number
+  definition: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Date | string
+  publishedByUserId: string
+  createdAt?: Date | string
+}
+
+export type FormVersionCreateOrConnectWithoutCollectionLinksInput = {
+  where: Prisma.FormVersionWhereUniqueInput
+  create: Prisma.XOR<Prisma.FormVersionCreateWithoutCollectionLinksInput, Prisma.FormVersionUncheckedCreateWithoutCollectionLinksInput>
+}
+
+export type FormVersionUpsertWithoutCollectionLinksInput = {
+  update: Prisma.XOR<Prisma.FormVersionUpdateWithoutCollectionLinksInput, Prisma.FormVersionUncheckedUpdateWithoutCollectionLinksInput>
+  create: Prisma.XOR<Prisma.FormVersionCreateWithoutCollectionLinksInput, Prisma.FormVersionUncheckedCreateWithoutCollectionLinksInput>
+  where?: Prisma.FormVersionWhereInput
+}
+
+export type FormVersionUpdateToOneWithWhereWithoutCollectionLinksInput = {
+  where?: Prisma.FormVersionWhereInput
+  data: Prisma.XOR<Prisma.FormVersionUpdateWithoutCollectionLinksInput, Prisma.FormVersionUncheckedUpdateWithoutCollectionLinksInput>
+}
+
+export type FormVersionUpdateWithoutCollectionLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  definition?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  form?: Prisma.FormUpdateOneRequiredWithoutVersionsNestedInput
+}
+
+export type FormVersionUncheckedUpdateWithoutCollectionLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  formId?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  definition?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type FormVersionCreateManyFormInput = {
   id?: string
   version: number
@@ -546,6 +632,7 @@ export type FormVersionUpdateWithoutFormInput = {
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   publishedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionLinks?: Prisma.CollectionLinkUpdateManyWithoutFormVersionNestedInput
 }
 
 export type FormVersionUncheckedUpdateWithoutFormInput = {
@@ -555,6 +642,7 @@ export type FormVersionUncheckedUpdateWithoutFormInput = {
   publishedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   publishedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionLinks?: Prisma.CollectionLinkUncheckedUpdateManyWithoutFormVersionNestedInput
 }
 
 export type FormVersionUncheckedUpdateManyWithoutFormInput = {
@@ -567,6 +655,35 @@ export type FormVersionUncheckedUpdateManyWithoutFormInput = {
 }
 
 
+/**
+ * Count Type FormVersionCountOutputType
+ */
+
+export type FormVersionCountOutputType = {
+  collectionLinks: number
+}
+
+export type FormVersionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  collectionLinks?: boolean | FormVersionCountOutputTypeCountCollectionLinksArgs
+}
+
+/**
+ * FormVersionCountOutputType without action
+ */
+export type FormVersionCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FormVersionCountOutputType
+   */
+  select?: Prisma.FormVersionCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * FormVersionCountOutputType without action
+ */
+export type FormVersionCountOutputTypeCountCollectionLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CollectionLinkWhereInput
+}
+
 
 export type FormVersionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -578,6 +695,8 @@ export type FormVersionSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   publishedByUserId?: boolean
   createdAt?: boolean
   form?: boolean | Prisma.FormDefaultArgs<ExtArgs>
+  collectionLinks?: boolean | Prisma.FormVersion$collectionLinksArgs<ExtArgs>
+  _count?: boolean | Prisma.FormVersionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["formVersion"]>
 
 export type FormVersionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -618,6 +737,8 @@ export type FormVersionSelectScalar = {
 export type FormVersionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "formId" | "version" | "definition" | "publishedAt" | "publishedByUserId" | "createdAt", ExtArgs["result"]["formVersion"]>
 export type FormVersionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   form?: boolean | Prisma.FormDefaultArgs<ExtArgs>
+  collectionLinks?: boolean | Prisma.FormVersion$collectionLinksArgs<ExtArgs>
+  _count?: boolean | Prisma.FormVersionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type FormVersionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   form?: boolean | Prisma.FormDefaultArgs<ExtArgs>
@@ -630,6 +751,7 @@ export type $FormVersionPayload<ExtArgs extends runtime.Types.Extensions.Interna
   name: "FormVersion"
   objects: {
     form: Prisma.$FormPayload<ExtArgs>
+    collectionLinks: Prisma.$CollectionLinkPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1035,6 +1157,7 @@ readonly fields: FormVersionFieldRefs;
 export interface Prisma__FormVersionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   form<T extends Prisma.FormDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FormDefaultArgs<ExtArgs>>): Prisma.Prisma__FormClient<runtime.Types.Result.GetResult<Prisma.$FormPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  collectionLinks<T extends Prisma.FormVersion$collectionLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FormVersion$collectionLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1470,6 +1593,30 @@ export type FormVersionDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many FormVersions to delete.
    */
   limit?: number
+}
+
+/**
+ * FormVersion.collectionLinks
+ */
+export type FormVersion$collectionLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CollectionLink
+   */
+  select?: Prisma.CollectionLinkSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CollectionLink
+   */
+  omit?: Prisma.CollectionLinkOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CollectionLinkInclude<ExtArgs> | null
+  where?: Prisma.CollectionLinkWhereInput
+  orderBy?: Prisma.CollectionLinkOrderByWithRelationInput | Prisma.CollectionLinkOrderByWithRelationInput[]
+  cursor?: Prisma.CollectionLinkWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CollectionLinkScalarFieldEnum | Prisma.CollectionLinkScalarFieldEnum[]
 }
 
 /**
