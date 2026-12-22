@@ -32,7 +32,17 @@
 - [x] `tests/integration/public-submissions.test.ts`: Postgres real cobrindo submissão válida com `FormResponse` + arquivos `CONFIRMADO` e auditoria transacional, segundo envio/idempotência, respostas inválidas (campo desconhecido, tipo inválido, obrigatório ausente), extensão forjada, limites, link expirado/revogado/atendimento arquivado/cliente arquivado, isolamento entre organizações, `storageKey` sem nome, download com sessão/organização + auditoria, expurgo só de `PENDENTE` antigo e ausência de respostas/nomes/PII em `AuditLog`
 - [x] Regressões, `tests/integration/tenant-isolation.test.ts` e `tests/unit/eslint-prisma-boundary.test.ts` verdes
 
-**✅ Critério de aceite:** `format:check`, `lint`, `typecheck`, `test` (42 arquivos / 320 testes) e `build` passando em 22/12/2026; migration aplicada via `db:deploy`, `prisma generate` e `prisma migrate diff` sem diferenças.
+**✅ Critério de aceite:** `format:check`, `lint`, `typecheck`, `test` (47 arquivos / 377 testes) e `build` passando em 22/12/2026; migrations aplicadas via `db:deploy` (incluindo `20261222090000_rate_limit_counters`), `prisma generate` e `prisma migrate diff` sem diferenças.
+
+---
+
+## 🔁 Revisão (22/12/2026 — aperfeiçoamentos finais)
+
+- Rate limit distribuído em Postgres (`RateLimitCounter`, HMAC do IP com sal rotativo, sem IP em claro) nas ações públicas (`upload_start`, `upload_confirm`, `submit`) e na renderização de `/c/[token]`; `lib/rate-limit.ts`, `lib/request-ip.ts`, `lib/security-headers.ts`.
+- Storage E2E local isolado (`lib/storage/e2e-local.ts`, rota `app/api/e2e-storage`) para testes de navegador contra build local.
+- `prisma/migrations/20261222090000_rate_limit_counters/` com a tabela `rate_limit_counters`; `RateLimitCounter` listado em `SYSTEM_MODELS` do `tenantDb()`.
+- Testes de unidade para rate limit, security headers, storage E2E local e E2E storage route; teste de integração de rate limit com Postgres real.
+- Commit `3974aca feat(collection): aperfeiçoar envio de respostas e uploads (008)` na branch `001-fundacao-setup` (sem push na main).
 
 ---
 
