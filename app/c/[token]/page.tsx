@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { connection } from "next/server";
+import { getRequestIp } from "@/lib/request-ip";
+import { PublicRateLimitError } from "@/server/errors";
 import { resolvePublicLink } from "@/server/services/public-links";
 import { PublicForm } from "./public-form";
 import LinkUnavailable from "./unavailable";
+
+// A rota é dinâmica por requisição (token/rate limit/IP): não há shell
+// estático aproveitável e o nonce CSP precisa ser aplicado a todo o HTML,
+// inclusive aos scripts de hidratação.
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Formulário de coleta — JusScale AI",
@@ -11,25 +18,25 @@ export const metadata: Metadata = {
 
 type PublicPageParams = Promise<{ token: string }>;
 
-export default function PublicCollectionPage({
+export default async function PublicCollectionPage({
   params,
 }: {
   params: PublicPageParams;
 }) {
-  return (
-    <Suspense fallback={<PublicLoading />}>
-      <PublicCollectionContent params={params} />
-    </Suspense>
-  );
-}
-
-async function PublicCollectionContent({
-  params,
-}: {
-  params: PublicPageParams;
-}) {
+  await connection();
   const { token } = await params;
-  const view = await resolvePublicLink(token);
+  const ip = await getRequestIp();
+
+  let view: Awaited<ReturnType<typeof resolvePublicLink>>;
+
+  try {
+    view = await resolvePublicLink(token, { ip });
+  } catch (error) {
+    if (error instanceof PublicRateLimitError) {
+      return <LinkUnavailable />;
+    }
+    throw error;
+  }
 
   if (!view) {
     return <LinkUnavailable />;
@@ -42,14 +49,6 @@ async function PublicCollectionContent({
         <h1 className="text-2xl font-semibold tracking-tight">{view.title}</h1>
       </header>
       <PublicForm token={token} view={view} />
-    </main>
-  );
-}
-
-function PublicLoading() {
-  return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl items-center justify-center p-6">
-      <p className="text-sm text-muted-foreground">Carregando formulário...</p>
     </main>
   );
 }

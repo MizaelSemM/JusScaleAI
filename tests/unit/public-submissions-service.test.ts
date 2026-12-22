@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   InvalidSubmissionError,
+  PublicRateLimitError,
   PublicSubmissionUnavailableError,
   UploadFailedError,
 } from "@/server/errors";
@@ -15,6 +16,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   withResolvedPublicLink: vi.fn(),
+  consumePublicActionRateLimit: vi.fn(),
   findExpiredPendingUploads: vi.fn(),
   tenantDb: vi.fn(),
   runWithPublicTenant: vi.fn(),
@@ -25,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/server/services/public-links", () => ({
   withResolvedPublicLink: mocks.withResolvedPublicLink,
+  consumePublicActionRateLimit: mocks.consumePublicActionRateLimit,
   findExpiredPendingUploads: mocks.findExpiredPendingUploads,
 }));
 vi.mock("@/lib/tenant-prisma", () => ({ tenantDb: mocks.tenantDb }));
@@ -169,6 +172,7 @@ beforeEach(() => {
   mocks.getFileStorage.mockReturnValue(storage);
   mocks.scanFile.mockResolvedValue("NAO_VERIFICADO");
   mocks.recordPublicAudit.mockResolvedValue({ id: "audit-1" });
+  mocks.consumePublicActionRateLimit.mockResolvedValue(undefined);
   mocks.findExpiredPendingUploads.mockResolvedValue([]);
 
   storage.createUploadTarget.mockResolvedValue({
@@ -229,7 +233,7 @@ describe("server/services/public-submissions — startUpload", () => {
     ).rejects.toBeInstanceOf(PublicSubmissionUnavailableError);
     expect(mocks.withResolvedPublicLink).toHaveBeenCalledWith(
       "token",
-      { allowSubmitted: false, recordAccess: false },
+      { allowSubmitted: false, recordAccess: false, ip: undefined },
       expect.any(Function),
     );
   });
@@ -348,6 +352,44 @@ describe("server/services/public-submissions — startUpload", () => {
     expect(db.uploadedFile.deleteMany).toHaveBeenCalledWith({
       where: { id: createdId, status: "PENDENTE" },
     });
+  });
+
+  it("propaga contexto de IP ao rate limit e à resolução sem persistir IP", async () => {
+    await startUpload(
+      "token",
+      {
+        fieldId: "documentos",
+        originalName: "arquivo.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: PDF_BYTES.byteLength,
+      },
+      { ip: "198.51.100.10" },
+    );
+
+    expect(mocks.consumePublicActionRateLimit).toHaveBeenCalledWith(
+      "upload_start",
+      "198.51.100.10",
+    );
+    expect(mocks.withResolvedPublicLink).toHaveBeenCalledWith(
+      "token",
+      {
+        allowSubmitted: false,
+        recordAccess: false,
+        ip: "198.51.100.10",
+      },
+      expect.any(Function),
+    );
+  });
+
+  it("consome rate limit antes de validar entrada e propaga PublicRateLimitError", async () => {
+    mocks.consumePublicActionRateLimit.mockRejectedValueOnce(
+      new PublicRateLimitError(30),
+    );
+
+    await expect(
+      startUpload("token", { originalName: "invalido.exe" }),
+    ).rejects.toBeInstanceOf(PublicRateLimitError);
+    expect(mocks.withResolvedPublicLink).not.toHaveBeenCalled();
   });
 });
 
@@ -500,10 +542,37 @@ describe("server/services/public-submissions — confirmUpload", () => {
       confirmUpload("token", { fileId: "file-1" }),
     ).rejects.toBeInstanceOf(InvalidSubmissionError);
   });
+
+  it("consome rate limit de confirmação antes de validar", async () => {
+    mocks.consumePublicActionRateLimit.mockRejectedValueOnce(
+      new PublicRateLimitError(20),
+    );
+    await expect(
+      confirmUpload("token", { fileId: "file-1" }),
+    ).rejects.toBeInstanceOf(PublicRateLimitError);
+    expect(mocks.consumePublicActionRateLimit).toHaveBeenCalledWith(
+      "upload_confirm",
+      undefined,
+    );
+  });
 });
 
 describe("server/services/public-submissions — submitResponse", () => {
   const submissionKey = "chave-de-idempotencia-123456";
+
+  it("consome rate limit de envio antes de validar a entrada", async () => {
+    mocks.consumePublicActionRateLimit.mockRejectedValueOnce(
+      new PublicRateLimitError(60),
+    );
+    await expect(
+      submitResponse("token", { submissionKey: "invalida" }),
+    ).rejects.toBeInstanceOf(PublicRateLimitError);
+    expect(mocks.consumePublicActionRateLimit).toHaveBeenCalledWith(
+      "submit",
+      undefined,
+    );
+    expect(mocks.withResolvedPublicLink).not.toHaveBeenCalled();
+  });
 
   it("rejeita payload inválido e link indisponível", async () => {
     await expect(
@@ -539,7 +608,7 @@ describe("server/services/public-submissions — submitResponse", () => {
     expect(mocks.recordPublicAudit).not.toHaveBeenCalled();
     expect(mocks.withResolvedPublicLink).toHaveBeenCalledWith(
       "token",
-      { allowSubmitted: true, recordAccess: false },
+      { allowSubmitted: true, recordAccess: false, ip: undefined },
       expect.any(Function),
     );
 

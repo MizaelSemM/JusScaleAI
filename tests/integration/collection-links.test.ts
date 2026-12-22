@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { prismaBase } from "@/lib/prisma";
 import { hashCollectionToken } from "@/lib/collection-token";
 import { runWithTenant, type TenantContext } from "@/lib/tenant-context";
@@ -8,7 +8,7 @@ import {
   listCollectionLinksForMatter,
   revokeCollectionLink,
 } from "@/server/services/collection-links";
-import { resolvePublicLink } from "@/server/services/public-links";
+import { resolvePublicLink as resolvePublicLinkService } from "@/server/services/public-links";
 import { createClient } from "@/server/services/clients";
 import {
   archiveMatter,
@@ -125,6 +125,24 @@ beforeAll(async () => {
     role: "MEMBER",
   };
   contextOwnerB = { organizationId: orgBId, userId: ownerBId, role: "OWNER" };
+});
+
+let currentTestIp = "198.51.100.200";
+let testIpCounter = 200;
+
+function resolvePublicLink(
+  token: string | null | undefined,
+  options: Parameters<typeof resolvePublicLinkService>[1] = {},
+) {
+  return resolvePublicLinkService(token, {
+    ...options,
+    ip: options?.ip ?? currentTestIp,
+  });
+}
+
+beforeEach(() => {
+  testIpCounter += 1;
+  currentTestIp = `198.51.100.${testIpCounter}`;
 });
 
 afterAll(async () => {

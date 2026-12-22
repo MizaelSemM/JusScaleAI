@@ -28,13 +28,14 @@ import {
 import { createClient } from "@/server/services/clients";
 import { createForm, publishForm } from "@/server/services/forms";
 import { archiveMatter, createMatter } from "@/server/services/matters";
-import { resolvePublicLink } from "@/server/services/public-links";
+import { resolvePublicLink as resolvePublicLinkService } from "@/server/services/public-links";
 import {
-  confirmUpload,
+  confirmUpload as confirmUploadService,
   purgeExpiredPendingUploads,
-  startUpload,
-  submitResponse,
+  startUpload as startUploadService,
+  submitResponse as submitResponseService,
 } from "@/server/services/public-submissions";
+import type { PublicRequestContext } from "@/server/services/public-submissions";
 import {
   getFileDownloadUrl,
   getResponseForMatter,
@@ -233,7 +234,59 @@ beforeAll(async () => {
   contextOwnerB = { organizationId: orgBId, userId: ownerBId, role: "OWNER" };
 });
 
+// Cada teste usa um IP distinto para não colidir contadores globais de rate
+// limit com outros testes/arquivos rodando em paralelo.
+let currentTestIp = "198.51.100.10";
+let testIpCounter = 10;
+
+function nextTestIp(): string {
+  testIpCounter += 1;
+  return `198.51.100.${testIpCounter}`;
+}
+
+function testContext(
+  overrides: PublicRequestContext = {},
+): PublicRequestContext {
+  return { ip: currentTestIp, ...overrides };
+}
+
+function resolvePublicLink(
+  token: string | null | undefined,
+  options: Parameters<typeof resolvePublicLinkService>[1] = {},
+) {
+  return resolvePublicLinkService(token, {
+    ...options,
+    ip: options?.ip ?? currentTestIp,
+  });
+}
+
+function startUpload(
+  token: string,
+  input: unknown,
+  context: PublicRequestContext = testContext(),
+) {
+  return startUploadService(token, input, context);
+}
+
+function confirmUpload(
+  token: string,
+  input: unknown,
+  context: PublicRequestContext = testContext(),
+) {
+  return confirmUploadService(token, input, context);
+}
+
+function submitResponse(
+  token: string,
+  input: unknown,
+  context: PublicRequestContext = testContext(),
+) {
+  return submitResponseService(token, input, context);
+}
+
 beforeEach(() => {
+  testIpCounter += 1;
+  currentTestIp = `198.51.100.${testIpCounter}`;
   resetFileStorageForTests();
   storage().clear();
 });
@@ -615,15 +668,11 @@ describe("Coleta pública — respostas e uploads com Postgres real", () => {
               ? "image/png"
               : extension === "webp"
                 ? "image/webp"
-                : extension === "doc"
-                  ? "application/msword"
-                  : extension === "docx"
-                    ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    : extension === "xls"
-                      ? "application/vnd.ms-excel"
-                      : extension === "xlsx"
-                        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        : "text/plain";
+                : extension === "docx"
+                  ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  : extension === "xlsx"
+                    ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    : "text/plain";
 
       await expect(
         startUpload(allowlistSetup!.token, {
@@ -768,23 +817,28 @@ describe("Coleta pública — respostas e uploads com Postgres real", () => {
     let index = 0;
     for (const current of cases) {
       index += 1;
+      const context = { ip: nextTestIp() };
       await expect(
-        startUpload(current.token, uploadInput(index)),
+        startUpload(current.token, uploadInput(index), context),
       ).rejects.toBeInstanceOf(PublicSubmissionUnavailableError);
       await expect(
-        confirmUpload(current.token, { fileId: "qualquer" }),
+        confirmUpload(current.token, { fileId: "qualquer" }, context),
       ).rejects.toBeInstanceOf(PublicSubmissionUnavailableError);
       await expect(
-        submitResponse(current.token, submitInput(current.submissionKey)),
+        submitResponse(
+          current.token,
+          submitInput(current.submissionKey),
+          context,
+        ),
       ).rejects.toBeInstanceOf(PublicSubmissionUnavailableError);
     }
 
     // Erros são genéricos e idênticos entre condições.
     const errors = await Promise.all(
       cases.map((current) =>
-        submitResponse(current.token, submitInput(current.submissionKey)).catch(
-          (error: unknown) => error,
-        ),
+        submitResponse(current.token, submitInput(current.submissionKey), {
+          ip: nextTestIp(),
+        }).catch((error: unknown) => error),
       ),
     );
     const messages = new Set(errors.map((error) => (error as Error).message));

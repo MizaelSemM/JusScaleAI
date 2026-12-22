@@ -1,5 +1,7 @@
 "use server";
 
+import { getRequestIp } from "@/lib/request-ip";
+import { PublicRateLimitError } from "@/server/errors";
 import {
   confirmUpload,
   startUpload,
@@ -14,6 +16,8 @@ import type {
 
 const UNAVAILABLE_MESSAGE =
   "Este link de coleta não está mais disponível. Solicite um novo link ao escritório responsável.";
+const RATE_LIMITED_MESSAGE =
+  "Muitas tentativas. Aguarde um instante e tente novamente.";
 const GENERIC_ERROR_MESSAGE =
   "Não foi possível concluir o envio. Verifique os dados e tente novamente.";
 
@@ -22,6 +26,10 @@ const GENERIC_ERROR_MESSAGE =
  * validação/estado interno, PII, respostas ou nomes de arquivo ao navegador.
  */
 function toFailure(error: unknown): PublicActionFailure {
+  if (error instanceof PublicRateLimitError) {
+    return { ok: false, reason: "rate_limited", error: RATE_LIMITED_MESSAGE };
+  }
+
   if (
     error &&
     typeof error === "object" &&
@@ -34,12 +42,16 @@ function toFailure(error: unknown): PublicActionFailure {
   return { ok: false, reason: "error", error: GENERIC_ERROR_MESSAGE };
 }
 
+async function requestContext(): Promise<{ ip: string }> {
+  return { ip: await getRequestIp() };
+}
+
 export async function startUploadAction(
   token: string,
   input: unknown,
 ): Promise<UploadStartActionResult> {
   try {
-    const started = await startUpload(token, input);
+    const started = await startUpload(token, input, await requestContext());
 
     return {
       ok: true,
@@ -61,7 +73,7 @@ export async function confirmUploadAction(
   input: unknown,
 ): Promise<UploadConfirmActionResult> {
   try {
-    const confirmed = await confirmUpload(token, input);
+    const confirmed = await confirmUpload(token, input, await requestContext());
 
     return { ok: true, file: confirmed };
   } catch (error) {
@@ -74,7 +86,7 @@ export async function submitResponseAction(
   input: unknown,
 ): Promise<SubmitActionResult> {
   try {
-    await submitResponse(token, input);
+    await submitResponse(token, input, await requestContext());
     return { ok: true };
   } catch (error) {
     return toFailure(error);

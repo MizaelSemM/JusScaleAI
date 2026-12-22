@@ -211,6 +211,79 @@ describe("lib/sentry sanitizeEvent (PII)", () => {
     expect(event.breadcrumbs?.[1]?.data).toBeUndefined();
   });
 
+  it("não envia respostas, nomes de arquivo e token mesmo em payload realista", () => {
+    const token = "TOKEN_REAL_DO_LINK_1234567890abcdefghij";
+    const answer = "Resposta sigilosa do cliente com CPF 529.982.247-25";
+    const fileName = "documento-confidencial-do-cliente.pdf";
+
+    const event = sanitizeEvent({
+      message: `falha ao processar /c/${token}`,
+      level: "error",
+      transaction: `POST /c/${token}`,
+      request: {
+        method: "POST",
+        url: `https://app.jusscale.ai/c/${token}?resposta=${encodeURIComponent(answer)}`,
+        data: { answers: { nome: answer }, fileName },
+        query_string: `resposta=${encodeURIComponent(answer)}`,
+        cookies: { session: "sessao-secreta" },
+        headers: {
+          cookie: "session=sessao-secreta",
+          "x-file-name": fileName,
+          "content-type": "application/json",
+        },
+      },
+      extra: { answers: { nome: answer }, fileName },
+      contexts: { resposta: { valor: answer }, arquivo: { nome: fileName } },
+      tags: { arquivo: fileName, resposta: answer },
+      logentry: { message: `erro em /c/${token}` },
+      exception: {
+        values: [
+          {
+            value: `Error ao ler /c/${token}`,
+            stacktrace: {
+              frames: [{ vars: { answer, fileName } }],
+            },
+          },
+        ],
+      },
+      breadcrumbs: [
+        {
+          type: "http",
+          category: "http",
+          message: `POST /c/${token}`,
+          data: { url: `https://app.jusscale.ai/c/${token}`, answer, fileName },
+        },
+      ],
+    } as unknown as Parameters<typeof sanitizeEvent>[0]);
+
+    const serialized = JSON.stringify(event);
+    expect(serialized).not.toContain(token);
+    expect(serialized).not.toContain(answer);
+    expect(serialized).not.toContain(fileName);
+    expect(serialized).not.toContain("529.982.247-25");
+    expect(serialized).not.toContain("sessao-secreta");
+    expect(serialized).not.toContain("?resposta=");
+
+    expect(event.message).toBe("falha ao processar /c/[token]");
+    expect(
+      (event as { logentry?: { message?: string } }).logentry?.message,
+    ).toBe("erro em /c/[token]");
+    expect(
+      (
+        event as {
+          exception?: { values?: Array<{ value?: string }> };
+        }
+      ).exception?.values?.[0]?.value,
+    ).toBe("Error ao ler /c/[token]");
+    expect(event.request?.data).toBeUndefined();
+    expect(event.request?.query_string).toBeUndefined();
+    expect(event.request?.cookies).toBeUndefined();
+    expect(event.extra).toBeUndefined();
+    expect(event.contexts).toBeUndefined();
+    expect(event.tags).toBeUndefined();
+    expect(event.breadcrumbs?.[0]?.data).toBeUndefined();
+  });
+
   it("beforeBreadcrumb remove o token inclusive sem sanitizeEvent", async () => {
     const { beforeBreadcrumb } = await import("@/lib/sentry");
     const token = "TOKEN_SUPER_SECRETO_123456";

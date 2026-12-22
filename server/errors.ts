@@ -154,6 +154,18 @@ export class PublicSubmissionUnavailableError extends DomainError {
   }
 }
 
+export class PublicRateLimitError extends DomainError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds = 60) {
+    super(
+      "Muitas tentativas. Aguarde um instante e tente novamente.",
+      "RATE_LIMITED",
+    );
+    this.retryAfterSeconds = Math.max(1, Math.floor(retryAfterSeconds));
+  }
+}
+
 export class InvalidSubmissionError extends DomainError {
   constructor() {
     super(

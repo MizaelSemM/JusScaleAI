@@ -21,6 +21,7 @@ const SYSTEM_MODELS = new Set([
   "Session",
   "Account",
   "Verification",
+  "RateLimitCounter",
 ]);
 
 export class UnsupportedTenantModelError extends Error {

@@ -1,13 +1,24 @@
+import { env } from "@/lib/env";
 import {
   hashCollectionToken,
   isCollectionLinkExpired,
 } from "@/lib/collection-token";
 import type { FormDefinition } from "@/lib/forms/field-types";
+import {
+  computeRetryAfterSeconds,
+  evaluateRateLimit,
+  getRateLimitWindow,
+  hashRateLimitKey,
+  PUBLIC_RATE_LIMIT_POLICIES,
+  type PublicRateLimitScope,
+  type RateLimitDecision,
+} from "@/lib/rate-limit";
 import { formDefinitionSchema } from "@/lib/schemas/form";
 import { generateSubmissionKey } from "@/lib/submission-key";
 import { prismaBase } from "@/lib/prisma";
 import { runWithPublicTenant } from "@/lib/tenant-context";
 import { tenantDb } from "@/lib/tenant-prisma";
+import { PublicRateLimitError } from "@/server/errors";
 
 /**
  * único ponto do sistema que lê fora de um contexto de tenant autenticado.
@@ -16,29 +27,159 @@ import { tenantDb } from "@/lib/tenant-prisma";
  * chamar resolvePublicLink()/withResolvedPublicLink(), nunca prismaBase
  * diretamente.
  *
- * Nada aqui registra o token em log, Sentry ou mensagem de erro.
+ * Também concentra os contadores globais de rate limit (tabela
+ * rate_limit_counters), sem IP em claro: apenas HMAC-SHA256 do IP normalizado
+ * com sal rotativo. Nada aqui registra o token, IP, respostas ou nomes de
+ * arquivo em log, Sentry ou mensagem de erro.
  */
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_HITS = 10;
-const rateLimit = new Map<string, { count: number; windowStart: number }>();
+const INVALID_TOKEN_DELAY_CAP_MS = 500;
 
-function allowRequest(tokenHash: string, maxHits: number): boolean {
-  const now = Date.now();
-  const current = rateLimit.get(tokenHash);
-  const limit = Math.max(1, Math.floor(maxHits));
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-  if (!current || now - current.windowStart >= RATE_LIMIT_WINDOW_MS) {
-    rateLimit.set(tokenHash, { count: 1, windowStart: now });
-    return true;
+function getRateLimitSecret(): string {
+  return env.RATE_LIMIT_SALT ?? env.BETTER_AUTH_SECRET;
+}
+
+type ScopedRateLimitInput = {
+  scope: PublicRateLimitScope;
+  ip: string | null | undefined;
+  now?: Date;
+};
+
+async function consumeScopedRateLimit(
+  input: ScopedRateLimitInput,
+): Promise<RateLimitDecision> {
+  const now = input.now ?? new Date();
+  const policy = PUBLIC_RATE_LIMIT_POLICIES[input.scope];
+  const keyHash = hashRateLimitKey({
+    ip: input.ip,
+    scope: input.scope,
+    secret: getRateLimitSecret(),
+    now,
+  });
+  const { windowStart, expiresAt } = getRateLimitWindow(now, policy.windowMs);
+
+  const counter = await prismaBase.rateLimitCounter.upsert({
+    where: {
+      scope_keyHash_windowStart: {
+        scope: input.scope,
+        keyHash,
+        windowStart,
+      },
+    },
+    create: {
+      scope: input.scope,
+      keyHash,
+      windowStart,
+      count: 1,
+      expiresAt,
+    },
+    update: { count: { increment: 1 } },
+    select: { count: true },
+  });
+
+  // Expurgo oportunista: no primeiro hit de uma janela nova, remove janelas
+  // já expiradas. O expurgo explícito também está disponível abaixo.
+  if (counter.count === 1) {
+    await Promise.resolve(
+      prismaBase.rateLimitCounter.deleteMany({
+        where: { expiresAt: { lte: windowStart } },
+      }),
+    ).catch(() => undefined);
   }
 
-  if (current.count >= limit) {
-    return false;
+  return evaluateRateLimit({
+    scope: input.scope,
+    count: counter.count,
+    now,
+  });
+}
+
+async function peekScopedRateLimit(input: {
+  scope: PublicRateLimitScope;
+  ip: string | null | undefined;
+  now?: Date;
+}): Promise<{ blocked: boolean; retryAfterSeconds: number }> {
+  const now = input.now ?? new Date();
+  const policy = PUBLIC_RATE_LIMIT_POLICIES[input.scope];
+  const keyHash = hashRateLimitKey({
+    ip: input.ip,
+    scope: input.scope,
+    secret: getRateLimitSecret(),
+    now,
+  });
+  const { windowStart, windowEnd } = getRateLimitWindow(now, policy.windowMs);
+
+  const counter = await prismaBase.rateLimitCounter.findUnique({
+    where: {
+      scope_keyHash_windowStart: {
+        scope: input.scope,
+        keyHash,
+        windowStart,
+      },
+    },
+    select: { count: true },
+  });
+
+  if (!counter || counter.count < policy.limit) {
+    return { blocked: false, retryAfterSeconds: 0 };
   }
 
-  current.count += 1;
-  return true;
+  return {
+    blocked: true,
+    retryAfterSeconds: computeRetryAfterSeconds(windowEnd, now),
+  };
+}
+
+/**
+ * Rate limit da renderização pública (GET/HEAD /c/*): consome token_read e
+ * verifica se o IP já está bloqueado por tentativas inválidas (token_invalid).
+ * Chamado pelo proxy, que devolve 429 genérico com cabeçalhos de segurança.
+ */
+export async function consumePublicPageRateLimit(
+  ip: string | null | undefined,
+  now: Date = new Date(),
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const invalid = await peekScopedRateLimit({
+    scope: "token_invalid",
+    ip,
+    now,
+  });
+
+  if (invalid.blocked) {
+    return { allowed: false, retryAfterSeconds: invalid.retryAfterSeconds };
+  }
+
+  const read = await consumeScopedRateLimit({
+    scope: "token_read",
+    ip,
+    now,
+  });
+
+  return {
+    allowed: read.allowed,
+    retryAfterSeconds: read.retryAfterSeconds,
+  };
+}
+
+/**
+ * Rate limit das Server Actions públicas (início/confirmação de upload e
+ * envio de respostas). Lança PublicRateLimitError quando estoura; as actions
+ * convertem em falha genérica `rate_limited`.
+ */
+export async function consumePublicActionRateLimit(
+  scope: "upload_start" | "upload_confirm" | "submit",
+  ip: string | null | undefined,
+  now: Date = new Date(),
+): Promise<void> {
+  const decision = await consumeScopedRateLimit({ scope, ip, now });
+
+  if (!decision.allowed) {
+    throw new PublicRateLimitError(decision.retryAfterSeconds);
+  }
 }
 
 export const PUBLIC_FORM_TITLE = "Formulário de coleta de dados";
@@ -74,9 +215,27 @@ export type ResolvePublicLinkOptions = {
   allowSubmitted?: boolean;
   /** Incrementa accessCount/lastAccessedAt (apenas renderização da página). */
   recordAccess?: boolean;
-  /** Limite básico por minuto; ações públicas usam um teto maior que a leitura. */
-  rateLimitMaxHits?: number;
+  /** IP do request (normalizado); usado apenas em HMAC para rate limit. */
+  ip?: string | null;
 };
+
+async function rejectUnavailable(ip: string | null | undefined): Promise<null> {
+  const decision = await consumeScopedRateLimit({
+    scope: "token_invalid",
+    ip,
+  });
+
+  if (!decision.allowed) {
+    throw new PublicRateLimitError(decision.retryAfterSeconds);
+  }
+
+  const delayMs = Math.min(decision.delayMs, INVALID_TOKEN_DELAY_CAP_MS);
+  if (delayMs > 0) {
+    await sleep(delayMs);
+  }
+
+  return null;
+}
 
 async function resolvePublicLinkInternal(
   token: string | null | undefined,
@@ -87,12 +246,7 @@ async function resolvePublicLinkInternal(
   }
 
   const tokenHash = hashCollectionToken(token);
-
-  if (
-    !allowRequest(tokenHash, options.rateLimitMaxHits ?? RATE_LIMIT_MAX_HITS)
-  ) {
-    return null;
-  }
+  const ip = options.ip;
 
   const link = await prismaBase.collectionLink.findUnique({
     where: { tokenHash },
@@ -113,7 +267,7 @@ async function resolvePublicLinkInternal(
     link.revokedAt !== null ||
     isCollectionLinkExpired(link.expiresAt)
   ) {
-    return null;
+    return rejectUnavailable(ip);
   }
 
   const organization = await prismaBase.organization.findUnique({
@@ -122,7 +276,7 @@ async function resolvePublicLinkInternal(
   });
 
   if (!organization) {
-    return null;
+    return rejectUnavailable(ip);
   }
 
   return runWithPublicTenant(link.organizationId, async () => {
@@ -144,7 +298,7 @@ async function resolvePublicLinkInternal(
       matter.status === "CONCLUIDO" ||
       matter.client.archivedAt !== null
     ) {
-      return null;
+      return rejectUnavailable(ip);
     }
 
     const version = await db.formVersion.findFirst({
@@ -162,13 +316,13 @@ async function resolvePublicLinkInternal(
     });
 
     if (!version || version.form.status !== "PUBLICADO") {
-      return null;
+      return rejectUnavailable(ip);
     }
 
     const definition = formDefinitionSchema.safeParse(version.definition);
 
     if (!definition.success) {
-      return null;
+      return rejectUnavailable(ip);
     }
 
     const existingResponse = await db.formResponse.findFirst({
@@ -217,10 +371,12 @@ async function resolvePublicLinkInternal(
  */
 export async function resolvePublicLink(
   token: string | null | undefined,
+  context?: { ip?: string | null },
 ): Promise<PublicFormView | null> {
   const resolved = await resolvePublicLinkInternal(token, {
     allowSubmitted: false,
     recordAccess: true,
+    ip: context?.ip,
   });
 
   if (!resolved) {
@@ -247,10 +403,7 @@ export async function withResolvedPublicLink<T>(
   options: ResolvePublicLinkOptions,
   handler: (resolved: ResolvedPublicLink) => Promise<T> | T,
 ): Promise<T | null> {
-  const resolved = await resolvePublicLinkInternal(token, {
-    rateLimitMaxHits: 120,
-    ...options,
-  });
+  const resolved = await resolvePublicLinkInternal(token, options);
 
   if (!resolved) {
     return null;
@@ -284,4 +437,18 @@ export async function findExpiredPendingUploads(cutoff: Date): Promise<
     },
     orderBy: { createdAt: "asc" },
   });
+}
+
+/**
+ * Expurgo explícito de janelas antigas de rate limit (cron/script/testes).
+ * Oportunisticamente também ocorre no primeiro hit de cada janela nova.
+ */
+export async function purgeExpiredRateLimitCounters(
+  now: Date = new Date(),
+): Promise<{ deleted: number }> {
+  const result = await prismaBase.rateLimitCounter.deleteMany({
+    where: { expiresAt: { lte: now } },
+  });
+
+  return { deleted: result.count };
 }

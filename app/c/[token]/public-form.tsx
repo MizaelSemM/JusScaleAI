@@ -230,6 +230,14 @@ export function PublicForm({
         return;
       }
 
+      if (started.reason === "rate_limited") {
+        patchFile(fieldId, localId, {
+          status: "error",
+          error: started.error,
+        });
+        return;
+      }
+
       patchFile(fieldId, localId, {
         status: "error",
         error: "Não foi possível enviar o arquivo. Verifique tipo e tamanho.",
@@ -277,6 +285,14 @@ export function PublicForm({
     if (!confirmed.ok) {
       if (confirmed.reason === "unavailable") {
         setUnavailable(true);
+        return;
+      }
+
+      if (confirmed.reason === "rate_limited") {
+        patchFile(fieldId, localId, {
+          status: "error",
+          error: confirmed.error,
+        });
         return;
       }
 
@@ -847,19 +863,12 @@ export function PublicForm({
                               ) : null}
                             </div>
                             {file.status === "uploading" ? (
-                              <div
-                                role="progressbar"
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={file.progress}
+                              <progress
                                 aria-label={`Envio de ${file.name}`}
-                                className="h-2 w-full overflow-hidden rounded bg-muted"
-                              >
-                                <div
-                                  className="h-full rounded bg-primary transition-all"
-                                  style={{ width: `${file.progress}%` }}
-                                />
-                              </div>
+                                max={100}
+                                value={file.progress}
+                                className="h-2 w-full overflow-hidden rounded accent-primary"
+                              />
                             ) : null}
                             <span
                               className={

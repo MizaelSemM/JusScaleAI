@@ -8,6 +8,8 @@ const EXEMPT_MODELS = new Set([
   "Session",
   "Account",
   "Verification",
+  // Tarefa 009: contador global de rate limit (sem tenant antes do token).
+  "RateLimitCounter",
 ]);
 
 type ParsedField = {

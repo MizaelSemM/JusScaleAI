@@ -12,9 +12,7 @@ export const ALLOWED_FILE_EXTENSIONS = [
   "jpeg",
   "png",
   "webp",
-  "doc",
   "docx",
-  "xls",
   "xlsx",
   "txt",
 ] as const;

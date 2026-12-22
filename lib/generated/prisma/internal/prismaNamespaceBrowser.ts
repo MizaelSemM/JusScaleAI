@@ -61,6 +61,7 @@ export const ModelName = {
   Matter: 'Matter',
   Form: 'Form',
   FormVersion: 'FormVersion',
+  RateLimitCounter: 'RateLimitCounter',
   AuditLog: 'AuditLog',
   CollectionLink: 'CollectionLink',
   FormResponse: 'FormResponse',
@@ -227,6 +228,20 @@ export const FormVersionScalarFieldEnum = {
 } as const
 
 export type FormVersionScalarFieldEnum = (typeof FormVersionScalarFieldEnum)[keyof typeof FormVersionScalarFieldEnum]
+
+
+export const RateLimitCounterScalarFieldEnum = {
+  id: 'id',
+  scope: 'scope',
+  keyHash: 'keyHash',
+  windowStart: 'windowStart',
+  count: 'count',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RateLimitCounterScalarFieldEnum = (typeof RateLimitCounterScalarFieldEnum)[keyof typeof RateLimitCounterScalarFieldEnum]
 
 
 export const AuditLogScalarFieldEnum = {

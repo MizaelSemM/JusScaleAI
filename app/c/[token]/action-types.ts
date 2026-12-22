@@ -2,7 +2,7 @@ import type { UploadedFileScanStatusValue } from "@/lib/storage/scan-status";
 
 export type PublicActionFailure = {
   ok: false;
-  reason: "unavailable" | "error";
+  reason: "unavailable" | "rate_limited" | "error";
   error: string;
 };
 

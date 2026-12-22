@@ -1,4 +1,8 @@
 import { env } from "@/lib/env";
+import {
+  E2eLocalFileStorage,
+  isE2eLocalStorageEnabled,
+} from "@/lib/storage/e2e-local";
 import { MemoryFileStorage } from "@/lib/storage/memory";
 import { S3FileStorage } from "@/lib/storage/s3";
 import type { FileStorage } from "@/lib/storage/types";
@@ -15,6 +19,17 @@ function hasS3Config(): boolean {
 }
 
 function createFileStorage(): FileStorage {
+  if (env.NODE_ENV === "test") {
+    return new MemoryFileStorage();
+  }
+
+  if (isE2eLocalStorageEnabled() && env.E2E_FILE_STORAGE_DIR) {
+    return new E2eLocalFileStorage({
+      dir: env.E2E_FILE_STORAGE_DIR,
+      baseUrl: env.BETTER_AUTH_URL,
+    });
+  }
+
   if (hasS3Config()) {
     return new S3FileStorage({
       endpoint: env.STORAGE_S3_ENDPOINT as string,
@@ -25,13 +40,9 @@ function createFileStorage(): FileStorage {
     });
   }
 
-  if (env.NODE_ENV !== "test") {
-    throw new Error(
-      "Storage privado não configurado: defina as variáveis STORAGE_S3_* (adapter em memória disponível apenas em testes).",
-    );
-  }
-
-  return new MemoryFileStorage();
+  throw new Error(
+    "Storage privado não configurado: defina as variáveis STORAGE_S3_* (adapter em memória disponível apenas em testes).",
+  );
 }
 
 export function getFileStorage(): FileStorage {
@@ -54,3 +65,4 @@ export * from "@/lib/storage/types";
 export * from "@/lib/storage/file-policy";
 export * from "@/lib/storage/s3";
 export * from "@/lib/storage/memory";
+export * from "@/lib/storage/e2e-local";

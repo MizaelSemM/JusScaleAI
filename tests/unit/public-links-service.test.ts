@@ -1,10 +1,36 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const counterState = vi.hoisted(() => ({
+  rows: new Map<
+    string,
+    {
+      scope: string;
+      keyHash: string;
+      windowStart: Date;
+      count: number;
+      expiresAt: Date;
+    }
+  >(),
+}));
+
+function counterKey(where: {
+  scope: string;
+  keyHash: string;
+  windowStart: Date | string;
+}): string {
+  return `${where.scope}|${where.keyHash}|${new Date(where.windowStart).toISOString()}`;
+}
 
 const mocks = vi.hoisted(() => ({
   prismaBase: {
     collectionLink: { findUnique: vi.fn() },
     organization: { findUnique: vi.fn() },
     uploadedFile: { findMany: vi.fn() },
+    rateLimitCounter: {
+      upsert: vi.fn(),
+      findUnique: vi.fn(),
+      deleteMany: vi.fn(),
+    },
   },
   runWithPublicTenant: vi.fn(),
   tenantDb: vi.fn(),
@@ -17,9 +43,14 @@ vi.mock("@/lib/tenant-context", () => ({
 vi.mock("@/lib/tenant-prisma", () => ({ tenantDb: mocks.tenantDb }));
 
 import { hashCollectionToken } from "@/lib/collection-token";
+import { deriveRotatingSalt, hashRateLimitKey } from "@/lib/rate-limit";
+import { PublicRateLimitError } from "@/server/errors";
 import {
+  consumePublicActionRateLimit,
+  consumePublicPageRateLimit,
   findExpiredPendingUploads,
   PUBLIC_FORM_TITLE,
+  purgeExpiredRateLimitCounters,
   resolvePublicLink,
   withResolvedPublicLink,
 } from "@/server/services/public-links";
@@ -60,6 +91,78 @@ const db = {
 describe("server/services/public-links", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    counterState.rows.clear();
+    mocks.prismaBase.rateLimitCounter.upsert.mockImplementation(
+      async ({
+        where,
+        create,
+        update,
+      }: {
+        where: {
+          scope_keyHash_windowStart: {
+            scope: string;
+            keyHash: string;
+            windowStart: Date;
+          };
+        };
+        create: {
+          scope: string;
+          keyHash: string;
+          windowStart: Date;
+          count: number;
+          expiresAt: Date;
+        };
+        update: { count: { increment: number } };
+      }) => {
+        const composite = where.scope_keyHash_windowStart;
+        const key = counterKey(composite);
+        const existing = counterState.rows.get(key);
+        if (existing) {
+          existing.count += update.count.increment;
+          return { count: existing.count };
+        }
+        counterState.rows.set(key, {
+          scope: create.scope,
+          keyHash: create.keyHash,
+          windowStart: create.windowStart,
+          count: create.count,
+          expiresAt: create.expiresAt,
+        });
+        return { count: create.count };
+      },
+    );
+    mocks.prismaBase.rateLimitCounter.findUnique.mockImplementation(
+      async ({
+        where,
+      }: {
+        where: {
+          scope_keyHash_windowStart: {
+            scope: string;
+            keyHash: string;
+            windowStart: Date;
+          };
+        };
+      }) => {
+        const row = counterState.rows.get(
+          counterKey(where.scope_keyHash_windowStart),
+        );
+        return row ? { count: row.count } : null;
+      },
+    );
+    mocks.prismaBase.rateLimitCounter.deleteMany.mockImplementation(
+      async ({ where }: { where: { expiresAt: { lte: Date } } }) => {
+        let count = 0;
+        for (const [key, row] of counterState.rows) {
+          if (row.expiresAt.getTime() <= where.expiresAt.lte.getTime()) {
+            counterState.rows.delete(key);
+            count += 1;
+          }
+        }
+        return { count };
+      },
+    );
     mocks.prismaBase.collectionLink.findUnique.mockResolvedValue(link);
     mocks.prismaBase.organization.findUnique.mockResolvedValue({
       name: "Escritório Teste",
@@ -80,6 +183,10 @@ describe("server/services/public-links", () => {
     db.formResponse.findFirst.mockResolvedValue(null);
     db.collectionLink.update.mockResolvedValue({ id: "link-1" });
     mocks.prismaBase.uploadedFile.findMany.mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("resolve link válido sem expor PII e incrementa acesso atomicamente", async () => {
@@ -274,16 +381,163 @@ describe("server/services/public-links", () => {
     });
   });
 
-  it("aplica limite básico de tentativas por janela sem registrar IP", async () => {
-    const token = "token-rate-limit";
-    for (let i = 0; i < 10; i += 1) {
-      expect(await resolvePublicLink(token)).not.toBeNull();
+  it("aplica token_read 30/min por IP com HMAC e sem persistir IP em claro", async () => {
+    const ip = "198.51.100.25";
+    for (let i = 0; i < 30; i += 1) {
+      await expect(consumePublicPageRateLimit(ip, now)).resolves.toEqual({
+        allowed: true,
+        retryAfterSeconds: 0,
+      });
     }
 
-    expect(await resolvePublicLink(token)).toBeNull();
-    expect(mocks.prismaBase.collectionLink.findUnique).toHaveBeenCalledTimes(
-      10,
+    await expect(consumePublicPageRateLimit(ip, now)).resolves.toEqual({
+      allowed: false,
+      retryAfterSeconds: 60,
+    });
+
+    // Outro IP tem contador próprio.
+    await expect(
+      consumePublicPageRateLimit("203.0.113.77", now),
+    ).resolves.toEqual({ allowed: true, retryAfterSeconds: 0 });
+
+    // Janela seguinte reinicia a contagem.
+    await expect(
+      consumePublicPageRateLimit(ip, new Date(now.getTime() + 60_000)),
+    ).resolves.toEqual({ allowed: true, retryAfterSeconds: 0 });
+
+    const expectedKey = hashRateLimitKey({
+      ip,
+      scope: "token_read",
+      secret:
+        process.env.RATE_LIMIT_SALT ?? process.env.BETTER_AUTH_SECRET ?? "",
+      now,
+    });
+    const upsertArgs = mocks.prismaBase.rateLimitCounter.upsert.mock.calls.map(
+      (call) => call[0],
     );
-    expect(JSON.stringify(mocks)).not.toContain("192.168");
+    const tokenReadCall = upsertArgs.find(
+      (arg) => arg.create.scope === "token_read",
+    );
+    expect(tokenReadCall.where.scope_keyHash_windowStart.keyHash).toBe(
+      expectedKey,
+    );
+    expect(tokenReadCall.where.scope_keyHash_windowStart.keyHash).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
+    expect(JSON.stringify(upsertArgs)).not.toContain(ip);
+    expect(JSON.stringify([...counterState.rows.values()])).not.toContain(ip);
+
+    // Sal rotativo muda o hash de um dia para o outro.
+    const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    expect(
+      hashRateLimitKey({
+        ip,
+        scope: "token_read",
+        secret:
+          process.env.RATE_LIMIT_SALT ?? process.env.BETTER_AUTH_SECRET ?? "",
+        now: nextDay,
+      }),
+    ).not.toBe(expectedKey);
+    expect(
+      deriveRotatingSalt(
+        process.env.RATE_LIMIT_SALT ?? process.env.BETTER_AUTH_SECRET ?? "",
+        now,
+      ),
+    ).not.toBe(
+      deriveRotatingSalt(
+        process.env.RATE_LIMIT_SALT ?? process.env.BETTER_AUTH_SECRET ?? "",
+        nextDay,
+      ),
+    );
+  });
+
+  it("limita tentativas inválidas (token_invalid) e bloqueia leituras do IP", async () => {
+    const ip = "198.51.100.44";
+    const keyHash = hashRateLimitKey({
+      ip,
+      scope: "token_invalid",
+      secret:
+        process.env.RATE_LIMIT_SALT ?? process.env.BETTER_AUTH_SECRET ?? "",
+      now,
+    });
+    counterState.rows.set(
+      counterKey({
+        scope: "token_invalid",
+        keyHash,
+        windowStart: new Date(Math.floor(now.getTime() / 60_000) * 60_000),
+      }),
+      {
+        scope: "token_invalid",
+        keyHash,
+        windowStart: new Date(Math.floor(now.getTime() / 60_000) * 60_000),
+        count: 10,
+        expiresAt: new Date(
+          Math.floor(now.getTime() / 60_000) * 60_000 + 60_000,
+        ),
+      },
+    );
+
+    await expect(consumePublicPageRateLimit(ip, now)).resolves.toEqual({
+      allowed: false,
+      retryAfterSeconds: 60,
+    });
+
+    // Tentativa inválida via service também estoura e lança erro genérico.
+    mocks.prismaBase.collectionLink.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      resolvePublicLink("token-inexistente", { ip }),
+    ).rejects.toBeInstanceOf(PublicRateLimitError);
+  });
+
+  it("aplica escopos de ação distintos, janela expira e expurgo remove janelas vencidas", async () => {
+    const ip = "198.51.100.50";
+    for (let i = 0; i < 10; i += 1) {
+      await consumePublicActionRateLimit("submit", ip, now);
+    }
+    await expect(
+      consumePublicActionRateLimit("submit", ip, now),
+    ).rejects.toBeInstanceOf(PublicRateLimitError);
+
+    // Escopo diferente não é afetado pelo bloqueio de submit.
+    await expect(
+      consumePublicActionRateLimit("upload_start", ip, now),
+    ).resolves.toBeUndefined();
+
+    // Nova janela libera novamente.
+    await expect(
+      consumePublicActionRateLimit(
+        "submit",
+        ip,
+        new Date(now.getTime() + 61_000),
+      ),
+    ).resolves.toBeUndefined();
+
+    // Primeiro hit de janela nova dispara expurgo oportunista de janelas antigas.
+    const oldWindowExpiresAt = new Date(now.getTime() + 1_000);
+    counterState.rows.set("old", {
+      scope: "token_read",
+      keyHash: "a".repeat(64),
+      windowStart: new Date(now.getTime() - 120_000),
+      count: 1,
+      expiresAt: oldWindowExpiresAt,
+    });
+    await consumePublicActionRateLimit(
+      "submit",
+      "203.0.113.9",
+      new Date(now.getTime() + 120_000),
+    );
+    expect(mocks.prismaBase.rateLimitCounter.upsert).toHaveBeenCalled();
+
+    counterState.rows.set("expired-1", {
+      scope: "token_read",
+      keyHash: "b".repeat(64),
+      windowStart: new Date(0),
+      count: 1,
+      expiresAt: new Date(now.getTime() - 1),
+    });
+    await expect(
+      purgeExpiredRateLimitCounters(new Date(now.getTime())),
+    ).resolves.toEqual({ deleted: 1 });
+    expect(counterState.rows.has("expired-1")).toBe(false);
   });
 });

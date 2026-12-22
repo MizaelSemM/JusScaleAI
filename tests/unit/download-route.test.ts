@@ -96,6 +96,11 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
       "private, no-store, max-age=0",
     );
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; frame-ancestors 'none'; sandbox",
+    );
     const disposition = response.headers.get("content-disposition");
     expect(disposition).toContain("attachment;");
     expect(disposition).toContain("filename*=UTF-8''");
@@ -108,7 +113,15 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
     const forbidden = await GET(requestFor("file-1"), contextFor("file-1"));
     expect(forbidden.status).toBe(403);
     expect(forbidden.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(forbidden.headers.get("cache-control")).toBe("no-store");
+    expect(forbidden.headers.get("cache-control")).toBe(
+      "private, no-store, max-age=0",
+    );
+    expect(forbidden.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(forbidden.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(forbidden.headers.get("x-frame-options")).toBe("DENY");
+    expect(forbidden.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; frame-ancestors 'none'; sandbox",
+    );
 
     mocks.withSession.mockImplementationOnce(async (handler: () => unknown) =>
       handler(),
@@ -132,6 +145,8 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
     const notFound = await GET(requestFor("file-1"), contextFor("file-1"));
     expect(notFound.status).toBe(404);
     expect(notFound.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(notFound.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(notFound.headers.get("content-disposition")).toBeNull();
     expect(await notFound.text()).toBe("Arquivo indisponível para download.");
 
     mocks.getFileDownloadUrl.mockRejectedValueOnce(

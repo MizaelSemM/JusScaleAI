@@ -8,6 +8,10 @@ const validEnv = {
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:3000",
   RESEND_API_KEY: "",
+  RATE_LIMIT_SALT: "",
+  E2E_FILE_STORAGE: "",
+  E2E_FILE_STORAGE_DIR: "",
+  VERCEL_ENV: "",
 };
 
 function stubEnv(values: Record<string, string | undefined>) {
@@ -140,6 +144,90 @@ describe("lib/env", () => {
       ...validEnv,
       NODE_ENV: "test",
       BETTER_AUTH_SECRET: "curto",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
+  it("aceita RATE_LIMIT_SALT ausente/vazia ou com ao menos 32 caracteres", async () => {
+    stubEnv({ ...validEnv, NODE_ENV: "test" });
+    const withoutSalt = await import("@/lib/env");
+    expect(withoutSalt.env.RATE_LIMIT_SALT).toBeUndefined();
+
+    vi.resetModules();
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      RATE_LIMIT_SALT: "  sal-de-rate-limit-com-mais-de-32-caracteres  ",
+    });
+    const { env } = await import("@/lib/env");
+    expect(env.RATE_LIMIT_SALT).toBe(
+      "sal-de-rate-limit-com-mais-de-32-caracteres",
+    );
+  });
+
+  it("rejeita RATE_LIMIT_SALT curta", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      RATE_LIMIT_SALT: "curta",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
+  it("aceita storage local de E2E completo fora de produção", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "development",
+      E2E_FILE_STORAGE: "1",
+      E2E_FILE_STORAGE_DIR: "/tmp/opencode/jusscale-e2e",
+      VERCEL_ENV: "development",
+    });
+
+    const { env } = await import("@/lib/env");
+    expect(env.E2E_FILE_STORAGE).toBe("1");
+    expect(env.E2E_FILE_STORAGE_DIR).toBe("/tmp/opencode/jusscale-e2e");
+  });
+
+  it("exige E2E_FILE_STORAGE_DIR quando E2E_FILE_STORAGE=1", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "development",
+      E2E_FILE_STORAGE: "1",
+      E2E_FILE_STORAGE_DIR: "",
+      VERCEL_ENV: "development",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
+  it("rejeita E2E_FILE_STORAGE=1 em produção da Vercel", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "production",
+      RESEND_API_KEY: "re_test",
+      E2E_FILE_STORAGE: "1",
+      E2E_FILE_STORAGE_DIR: "/tmp/opencode/jusscale-e2e",
+      VERCEL_ENV: "production",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
+  it("rejeita valor inválido de E2E_FILE_STORAGE", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      E2E_FILE_STORAGE: "true",
     });
 
     await expect(import("@/lib/env")).rejects.toThrow(

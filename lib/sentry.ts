@@ -6,22 +6,16 @@ import type {
 } from "@sentry/core";
 
 /**
- * Cabeçalhos de requisição que nunca devem ser enviados ao Sentry (PII/secrets).
+ * Allowlist de cabeçalhos de requisição que podem seguir ao Sentry. Qualquer
+ * outro cabeçalho (cookie, authorization, referer com token de coleta, IP,
+ * nomes de arquivo etc.) é redigido por padrão.
  */
-const SENSITIVE_HEADERS = [
-  "cookie",
-  "set-cookie",
-  "set-cookie2",
-  "authorization",
-  "proxy-authorization",
-  "x-api-key",
-  "x-auth-token",
-  "x-access-token",
-  "x-csrf-token",
-  "x-xsrf-token",
-  "session",
-  "x-session",
-];
+const SAFE_REQUEST_HEADERS = new Set([
+  "content-type",
+  "content-length",
+  "accept",
+  "accept-language",
+]);
 
 type SentryRequest = {
   method?: string;
@@ -54,9 +48,9 @@ function stripSensitiveHeaders(
 ): Record<string, string> {
   const cleaned: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
-    cleaned[key] = SENSITIVE_HEADERS.includes(key.toLowerCase())
-      ? "[Redacted]"
-      : value;
+    cleaned[key] = SAFE_REQUEST_HEADERS.has(key.toLowerCase())
+      ? value
+      : "[Redacted]";
   }
   return cleaned;
 }
@@ -96,9 +90,19 @@ function stripQueryString(url: string | undefined): string | undefined {
  * `request.cookies`, `request.query_string`, contextos, tags, extra e breadcrumbs
  * com dados de requisição.
  */
+type SanitizableException = {
+  values?: Array<{
+    value?: string;
+    stacktrace?: { frames?: Array<{ vars?: unknown }> };
+  }>;
+};
+
 export function sanitizeEvent(event: SentryEvent): SentryEvent {
   // Nunca envia dados do usuário autenticado
   event.user = undefined;
+
+  // Mensagens de erro também podem carregar a URL pública com token.
+  event.message = stripCollectionToken(event.message);
 
   // Requisição: mantém apenas método/caminho sem query string; remove PII
   if (event.request) {
@@ -118,6 +122,21 @@ export function sanitizeEvent(event: SentryEvent): SentryEvent {
 
   // Nome da transação pode conter a URL com o token de coleta.
   event.transaction = stripCollectionToken(event.transaction);
+
+  // Exceções e logentry podem conter a URL pública/token. Variáveis de frames
+  // (mesmo desligadas no SDK) são removidas por defesa em profundidade.
+  const exception = (event as { exception?: SanitizableException }).exception;
+  for (const value of exception?.values ?? []) {
+    value.value = stripCollectionToken(value.value);
+    for (const frame of value.stacktrace?.frames ?? []) {
+      frame.vars = undefined;
+    }
+  }
+
+  const logentry = (event as { logentry?: { message?: string } }).logentry;
+  if (logentry) {
+    logentry.message = stripCollectionToken(logentry.message);
+  }
 
   // Breadcrumbs: remove dados de requisição, limpa o token de mensagens e URL
   // e limita quantidade.

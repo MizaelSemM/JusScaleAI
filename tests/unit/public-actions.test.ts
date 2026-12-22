@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   InvalidSubmissionError,
+  PublicRateLimitError,
   PublicSubmissionUnavailableError,
   UploadFailedError,
 } from "@/server/errors";
@@ -9,12 +10,16 @@ const mocks = vi.hoisted(() => ({
   startUpload: vi.fn(),
   confirmUpload: vi.fn(),
   submitResponse: vi.fn(),
+  getRequestIp: vi.fn(),
 }));
 
 vi.mock("@/server/services/public-submissions", () => ({
   startUpload: mocks.startUpload,
   confirmUpload: mocks.confirmUpload,
   submitResponse: mocks.submitResponse,
+}));
+vi.mock("@/lib/request-ip", () => ({
+  getRequestIp: mocks.getRequestIp,
 }));
 
 import {
@@ -25,11 +30,14 @@ import {
 
 const UNAVAILABLE_MESSAGE =
   "Este link de coleta não está mais disponível. Solicite um novo link ao escritório responsável.";
+const RATE_LIMITED_MESSAGE =
+  "Muitas tentativas. Aguarde um instante e tente novamente.";
 const GENERIC_ERROR_MESSAGE =
   "Não foi possível concluir o envio. Verifique os dados e tente novamente.";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.getRequestIp.mockResolvedValue("203.0.113.10");
 });
 
 describe("Server Actions públicas /c/[token]", () => {
@@ -62,12 +70,16 @@ describe("Server Actions públicas /c/[token]", () => {
         expiresAt: expiresAt.toISOString(),
       },
     });
-    expect(mocks.startUpload).toHaveBeenCalledWith("token-secreto", {
-      fieldId: "documentos",
-      originalName: "Contrato.pdf",
-      mimeType: "application/pdf",
-      sizeBytes: 100,
-    });
+    expect(mocks.startUpload).toHaveBeenCalledWith(
+      "token-secreto",
+      {
+        fieldId: "documentos",
+        originalName: "Contrato.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 100,
+      },
+      { ip: "203.0.113.10" },
+    );
 
     mocks.confirmUpload.mockResolvedValueOnce({
       fileId: "file-1",
@@ -125,6 +137,29 @@ describe("Server Actions públicas /c/[token]", () => {
         error: UNAVAILABLE_MESSAGE,
       });
     }
+  });
+
+  it("mapeia rate limit para falha genérica rate_limited sem detalhes internos", async () => {
+    mocks.startUpload.mockRejectedValueOnce(new PublicRateLimitError(45));
+    await expect(startUploadAction("token", {})).resolves.toEqual({
+      ok: false,
+      reason: "rate_limited",
+      error: RATE_LIMITED_MESSAGE,
+    });
+
+    mocks.confirmUpload.mockRejectedValueOnce(new PublicRateLimitError(30));
+    await expect(confirmUploadAction("token", {})).resolves.toEqual({
+      ok: false,
+      reason: "rate_limited",
+      error: RATE_LIMITED_MESSAGE,
+    });
+
+    mocks.submitResponse.mockRejectedValueOnce(new PublicRateLimitError(60));
+    await expect(submitResponseAction("token", {})).resolves.toEqual({
+      ok: false,
+      reason: "rate_limited",
+      error: RATE_LIMITED_MESSAGE,
+    });
   });
 
   it("converte qualquer outro erro em falha genérica sem vazar PII, respostas ou nomes", async () => {

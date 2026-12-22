@@ -4,6 +4,7 @@ import {
   detectFileSignature,
   getFileExtension,
   getMimeTypeForFileName,
+  inspectOfficeFile,
   looksLikePlainText,
   matchesDeclaredFileType,
   normalizeMimeType,
@@ -42,18 +43,7 @@ describe("lib/storage/types — limites padrão", () => {
     expect(DOWNLOAD_URL_MAX_TTL_SECONDS).toBe(60);
     expect(UPLOAD_STALE_AFTER_HOURS).toBe(24);
     expect([...ALLOWED_FILE_EXTENSIONS].sort()).toEqual(
-      [
-        "doc",
-        "docx",
-        "jpeg",
-        "jpg",
-        "pdf",
-        "png",
-        "txt",
-        "webp",
-        "xls",
-        "xlsx",
-      ].sort(),
+      ["docx", "jpeg", "jpg", "pdf", "png", "txt", "webp", "xlsx"].sort(),
     );
   });
 });
@@ -83,14 +73,14 @@ describe("lib/storage/file-policy — extensão e MIME", () => {
     expect(getMimeTypeForFileName("a.jpeg")).toBe("image/jpeg");
     expect(getMimeTypeForFileName("a.png")).toBe("image/png");
     expect(getMimeTypeForFileName("a.webp")).toBe("image/webp");
-    expect(getMimeTypeForFileName("a.doc")).toBe("application/msword");
     expect(getMimeTypeForFileName("a.docx")).toBe(
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     );
-    expect(getMimeTypeForFileName("a.xls")).toBe("application/vnd.ms-excel");
     expect(getMimeTypeForFileName("a.xlsx")).toBe(
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
+    expect(getMimeTypeForFileName("a.doc")).toBeNull();
+    expect(getMimeTypeForFileName("a.xls")).toBeNull();
     expect(getMimeTypeForFileName("a.txt")).toBe("text/plain");
     expect(getMimeTypeForFileName("a.exe")).toBeNull();
     expect(getMimeTypeForFileName("sem-extensao")).toBeNull();
@@ -103,9 +93,7 @@ describe("lib/storage/file-policy — extensão e MIME", () => {
       jpeg: "image/jpeg",
       png: "image/png",
       webp: "image/webp",
-      doc: "application/msword",
       docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      xls: "application/vnd.ms-excel",
       xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       txt: "text/plain",
     };
@@ -141,6 +129,18 @@ describe("lib/storage/file-policy — extensão e MIME", () => {
       resolveAllowedFileType({
         fileName: "foto.jpg",
         mimeType: "image/png",
+      }),
+    ).toBeNull();
+    expect(
+      resolveAllowedFileType({
+        fileName: "documento.doc",
+        mimeType: "application/msword",
+      }),
+    ).toBeNull();
+    expect(
+      resolveAllowedFileType({
+        fileName: "planilha.xls",
+        mimeType: "application/vnd.ms-excel",
       }),
     ).toBeNull();
     expect(
@@ -220,9 +220,10 @@ describe("lib/storage/file-policy — magic bytes", () => {
       mimeType:
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     });
-    const xls = resolveAllowedFileType({
-      fileName: "a.xls",
-      mimeType: "application/vnd.ms-excel",
+    const xlsx = resolveAllowedFileType({
+      fileName: "a.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
 
     expect(pdf && matchesDeclaredFileType(pdf, SIGNATURES.pdf)).toBe(true);
@@ -237,7 +238,8 @@ describe("lib/storage/file-policy — magic bytes", () => {
     );
     expect(docx && matchesDeclaredFileType(docx, SIGNATURES.zip)).toBe(true);
     expect(docx && matchesDeclaredFileType(docx, SIGNATURES.ole)).toBe(false);
-    expect(xls && matchesDeclaredFileType(xls, SIGNATURES.ole)).toBe(true);
+    expect(xlsx && matchesDeclaredFileType(xlsx, SIGNATURES.zip)).toBe(true);
+    expect(xlsx && matchesDeclaredFileType(xlsx, SIGNATURES.ole)).toBe(false);
     expect(pdf && matchesDeclaredFileType(pdf, new Uint8Array([]))).toBe(false);
   });
 
@@ -270,5 +272,285 @@ describe("lib/storage/file-policy — Content-Disposition", () => {
     const header = buildContentDisposition("");
     expect(header).toContain('filename="arquivo"');
     expect(header).toContain("filename*=UTF-8''arquivo");
+  });
+});
+
+type ZipEntrySpec = {
+  name: string;
+  data?: Uint8Array;
+  compressedSize?: number;
+  uncompressedSize?: number;
+  flags?: number;
+  method?: number;
+};
+
+function makeZip(
+  entries: ZipEntrySpec[],
+  options: {
+    totalEntriesOverride?: number;
+    centralDirSizeOverride?: number;
+  } = {},
+): Uint8Array {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+
+  const u16 = (value: number) => [value & 0xff, (value >>> 8) & 0xff];
+  const u32 = (value: number) => [
+    value & 0xff,
+    (value >>> 8) & 0xff,
+    (value >>> 16) & 0xff,
+    (value >>> 24) & 0xff,
+  ];
+
+  for (const entry of entries) {
+    const nameBytes = encoder.encode(entry.name);
+    const data = entry.data ?? new Uint8Array();
+    const compressedSize = entry.compressedSize ?? data.byteLength;
+    const uncompressedSize = entry.uncompressedSize ?? data.byteLength;
+    const flags = entry.flags ?? 0;
+    const method = entry.method ?? 0;
+
+    const localHeader = new Uint8Array([
+      ...u32(0x04034b50),
+      ...u16(20),
+      ...u16(flags),
+      ...u16(method),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(compressedSize),
+      ...u32(uncompressedSize),
+      ...u16(nameBytes.byteLength),
+      ...u16(0),
+      ...nameBytes,
+    ]);
+    chunks.push(localHeader, data);
+
+    central.push(
+      new Uint8Array([
+        ...u32(0x02014b50),
+        ...u16(20),
+        ...u16(20),
+        ...u16(flags),
+        ...u16(method),
+        ...u16(0),
+        ...u16(0),
+        ...u32(0),
+        ...u32(compressedSize),
+        ...u32(uncompressedSize),
+        ...u16(nameBytes.byteLength),
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u32(0),
+        ...u32(offset),
+        ...nameBytes,
+      ]),
+    );
+    offset += localHeader.byteLength + data.byteLength;
+  }
+
+  const centralOffset = offset;
+  const centralSize =
+    options.centralDirSizeOverride ??
+    central.reduce((total, part) => total + part.byteLength, 0);
+  const totalEntries = options.totalEntriesOverride ?? entries.length;
+
+  const eocd = new Uint8Array([
+    ...u32(0x06054b50),
+    ...u16(0),
+    ...u16(0),
+    ...u16(totalEntries),
+    ...u16(totalEntries),
+    ...u32(centralSize),
+    ...u32(centralOffset),
+    ...u16(0),
+  ]);
+
+  const result = new Uint8Array(
+    chunks.reduce((total, part) => total + part.byteLength, 0) +
+      central.reduce((total, part) => total + part.byteLength, 0) +
+      eocd.byteLength,
+  );
+  let cursor = 0;
+  for (const part of [...chunks, ...central, eocd]) {
+    result.set(part, cursor);
+    cursor += part.byteLength;
+  }
+
+  return result;
+}
+
+const CONTENT_TYPES = textEncoder.encode(
+  '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+);
+
+function validDocxZip(extraEntries: ZipEntrySpec[] = []): Uint8Array {
+  return makeZip([
+    { name: "[Content_Types].xml", data: CONTENT_TYPES },
+    { name: "word/document.xml", data: textEncoder.encode("<w:document/>") },
+    ...extraEntries,
+  ]);
+}
+
+function validXlsxZip(extraEntries: ZipEntrySpec[] = []): Uint8Array {
+  return makeZip([
+    { name: "[Content_Types].xml", data: CONTENT_TYPES },
+    { name: "xl/workbook.xml", data: textEncoder.encode("<workbook/>") },
+    ...extraEntries,
+  ]);
+}
+
+function allowed(extension: "docx" | "xlsx") {
+  const resolved = resolveAllowedFileType({
+    fileName: `arquivo.${extension}`,
+    mimeType:
+      extension === "docx"
+        ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  if (!resolved) {
+    throw new Error("tipo deveria ser permitido");
+  }
+  return resolved;
+}
+
+describe("lib/storage/file-policy — inspeção OOXML/ZIP", () => {
+  it("aceita docx e xlsx mínimos com estrutura esperada", () => {
+    const docx = allowed("docx");
+    const xlsx = allowed("xlsx");
+
+    expect(inspectOfficeFile(docx, validDocxZip())).toBe(true);
+    expect(inspectOfficeFile(xlsx, validXlsxZip())).toBe(true);
+    expect(
+      inspectOfficeFile(
+        docx,
+        validDocxZip([
+          { name: "word/styles.xml", data: textEncoder.encode("<styles/>") },
+        ]),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejeita estrutura inválida, conteúdo não-zip e extensão trocada", () => {
+    const docx = allowed("docx");
+    expect(inspectOfficeFile(docx, new Uint8Array([]))).toBe(false);
+    expect(inspectOfficeFile(docx, textEncoder.encode("não é zip"))).toBe(
+      false,
+    );
+    expect(inspectOfficeFile(docx, SIGNATURES.zip)).toBe(false);
+    expect(inspectOfficeFile(docx, validXlsxZip())).toBe(false);
+    expect(inspectOfficeFile(docx, validDocxZip().slice(0, 30))).toBe(false);
+    expect(
+      inspectOfficeFile(docx, makeZip([{ name: "word/document.xml" }])),
+    ).toBe(false);
+  });
+
+  it("rejeita macros VBA, ActiveX, embeddings, executáveis e path traversal", () => {
+    const docx = allowed("docx");
+    const maliciousEntries: ZipEntrySpec[] = [
+      { name: "word/vbaProject.bin" },
+      { name: "word/activeX/activeX1.xml" },
+      { name: "word/embeddings/oleObject1.bin" },
+      { name: "word/macro.exe" },
+      { name: "../evil.xml" },
+      { name: "/etc/passwd" },
+      { name: "word/..\\evil.xml" },
+    ];
+
+    for (const entry of maliciousEntries) {
+      expect(inspectOfficeFile(docx, validDocxZip([entry])), entry.name).toBe(
+        false,
+      );
+    }
+
+    expect(
+      inspectOfficeFile(
+        allowed("xlsx"),
+        validXlsxZip([{ name: "xl/vbaProject.bin" }]),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejeita ZIP criptografado, zip64, excesso de entradas e entradas gigantes", () => {
+    const docx = allowed("docx");
+    expect(
+      inspectOfficeFile(
+        docx,
+        validDocxZip([{ name: "word/styles.xml", flags: 0x1 }]),
+      ),
+    ).toBe(false);
+    expect(
+      inspectOfficeFile(
+        docx,
+        makeZip(
+          [
+            { name: "[Content_Types].xml", data: CONTENT_TYPES },
+            { name: "word/document.xml" },
+          ],
+          { totalEntriesOverride: 0xffff },
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      inspectOfficeFile(
+        docx,
+        makeZip(
+          [
+            { name: "[Content_Types].xml", data: CONTENT_TYPES },
+            { name: "word/document.xml" },
+          ],
+          { totalEntriesOverride: 10_001 },
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      inspectOfficeFile(
+        docx,
+        validDocxZip([
+          {
+            name: "word/extra.bin",
+            data: new Uint8Array(10),
+            compressedSize: 10,
+            uncompressedSize: 60 * 1024 * 1024,
+          },
+        ]),
+      ),
+    ).toBe(false);
+    expect(
+      inspectOfficeFile(
+        docx,
+        makeZip(
+          [
+            { name: "[Content_Types].xml", data: CONTENT_TYPES },
+            { name: "word/document.xml" },
+          ],
+          { centralDirSizeOverride: 0xffffffff },
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejeita zip bomb simples por razão de compressão suspeita", () => {
+    const docx = allowed("docx");
+    const bomb = validDocxZip([
+      {
+        name: "word/bomb.bin",
+        data: new Uint8Array(100),
+        compressedSize: 100,
+        uncompressedSize: 2 * 1024 * 1024,
+      },
+    ]);
+
+    expect(inspectOfficeFile(docx, bomb)).toBe(false);
+  });
+
+  it("rejeita entrada com nome inválido/UTF-8 quebrado", () => {
+    const docx = allowed("docx");
+    const badNameZip = validDocxZip([{ name: "word/\u0000evil.xml" }]);
+    expect(inspectOfficeFile(docx, badNameZip)).toBe(false);
   });
 });

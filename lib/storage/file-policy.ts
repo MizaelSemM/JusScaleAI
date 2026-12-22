@@ -19,21 +19,11 @@ const EXTENSION_RULES: Record<
   jpeg: { canonical: "jpg", mimeType: "image/jpeg", kind: "jpeg" },
   png: { canonical: "png", mimeType: "image/png", kind: "png" },
   webp: { canonical: "webp", mimeType: "image/webp", kind: "webp" },
-  doc: {
-    canonical: "doc",
-    mimeType: "application/msword",
-    kind: "ole",
-  },
   docx: {
     canonical: "docx",
     mimeType:
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     kind: "zip",
-  },
-  xls: {
-    canonical: "xls",
-    mimeType: "application/vnd.ms-excel",
-    kind: "ole",
   },
   xlsx: {
     canonical: "xlsx",
@@ -271,4 +261,314 @@ function encodeRfc5987(value: string): string {
 export function buildContentDisposition(fileName: string): string {
   const sanitized = sanitizeOriginalName(fileName);
   return `attachment; filename="${asciiFallback(sanitized)}"; filename*=UTF-8''${encodeRfc5987(sanitized)}`;
+}
+
+const ZIP_EOCD_SIGNATURE = 0x06054b50;
+const ZIP_CENTRAL_DIR_SIGNATURE = 0x02014b50;
+const ZIP_LOCAL_HEADER_SIGNATURE = 0x04034b50;
+const ZIP_EOCD_MIN_SIZE = 22;
+const ZIP_MAX_COMMENT_SIZE = 65_535;
+const ZIP_MAX_ENTRIES = 10_000;
+const ZIP_MAX_ENTRY_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+const ZIP_MAX_TOTAL_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
+const ZIP_MAX_COMPRESSION_RATIO = 100;
+const ZIP_RATIO_MIN_UNCOMPRESSED_BYTES = 1024 * 1024;
+const ZIP_SUSPICIOUS_ENTRY_EXTENSIONS = [
+  ".exe",
+  ".dll",
+  ".js",
+  ".jse",
+  ".vbs",
+  ".vbe",
+  ".ps1",
+  ".bat",
+  ".cmd",
+  ".scr",
+  ".com",
+  ".lnk",
+  ".jar",
+  ".msi",
+  ".hta",
+] as const;
+
+function readZipU16(bytes: Uint8Array, offset: number): number | null {
+  if (offset < 0 || offset + 2 > bytes.length) {
+    return null;
+  }
+  return bytes[offset]! | (bytes[offset + 1]! << 8);
+}
+
+function readZipU32(bytes: Uint8Array, offset: number): number | null {
+  if (offset < 0 || offset + 4 > bytes.length) {
+    return null;
+  }
+  return (
+    (bytes[offset]! |
+      (bytes[offset + 1]! << 8) |
+      (bytes[offset + 2]! << 16) |
+      (bytes[offset + 3]! << 24)) >>>
+    0
+  );
+}
+
+function decodeZipName(bytes: Uint8Array): string | null {
+  try {
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function isSuspiciousZipEntryName(name: string): boolean {
+  const normalized = name.replace(/\\/g, "/").toLowerCase();
+
+  if (
+    normalized.includes("\u0000") ||
+    normalized.startsWith("/") ||
+    normalized.split("/").some((segment) => segment === "..")
+  ) {
+    return true;
+  }
+
+  // Macros VBA, controles ActiveX e binários executáveis dentro de um
+  // contêiner OOXML (docx/xlsx) são sempre rejeitados.
+  if (
+    normalized.includes("vbaproject") ||
+    normalized.includes("activex") ||
+    normalized.includes("/embeddings/") ||
+    normalized.startsWith("embeddings/")
+  ) {
+    return true;
+  }
+
+  return ZIP_SUSPICIOUS_ENTRY_EXTENSIONS.some((extension) =>
+    normalized.endsWith(extension),
+  );
+}
+
+/**
+ * Inspeção estrutural simples de contêiner ZIP para OOXML (docx/xlsx).
+ * Rejeita: assinatura/estrutura inválida, criptografia, zip64, entradas com
+ * path traversal, macros VBA (vbaProject.bin), ActiveX, extensões executáveis,
+ * excesso de entradas, tamanho descomprimido declarado absurdo e razão de
+ * compressão suspeita (zip bomb simples). Não descompacta conteúdo.
+ */
+export function inspectOfficeFile(
+  declared: AllowedFileType,
+  bytes: Uint8Array,
+): boolean {
+  if (declared.kind !== "zip") {
+    return false;
+  }
+
+  if (bytes.length < ZIP_EOCD_MIN_SIZE) {
+    return false;
+  }
+
+  let eocdOffset = -1;
+  const searchStart = Math.max(
+    0,
+    bytes.length - ZIP_EOCD_MIN_SIZE - ZIP_MAX_COMMENT_SIZE,
+  );
+
+  for (
+    let offset = bytes.length - ZIP_EOCD_MIN_SIZE;
+    offset >= searchStart;
+    offset -= 1
+  ) {
+    if (readZipU32(bytes, offset) !== ZIP_EOCD_SIGNATURE) {
+      continue;
+    }
+
+    const commentLength = readZipU16(bytes, offset + 20);
+    if (
+      commentLength !== null &&
+      offset + ZIP_EOCD_MIN_SIZE + commentLength === bytes.length
+    ) {
+      eocdOffset = offset;
+      break;
+    }
+  }
+
+  if (eocdOffset < 0) {
+    return false;
+  }
+
+  const diskNumber = readZipU16(bytes, eocdOffset + 4);
+  const centralDirDisk = readZipU16(bytes, eocdOffset + 6);
+  const entriesOnDisk = readZipU16(bytes, eocdOffset + 8);
+  const totalEntries = readZipU16(bytes, eocdOffset + 10);
+  const centralDirSize = readZipU32(bytes, eocdOffset + 12);
+  const centralDirOffset = readZipU32(bytes, eocdOffset + 16);
+
+  if (
+    diskNumber === null ||
+    centralDirDisk === null ||
+    entriesOnDisk === null ||
+    totalEntries === null ||
+    centralDirSize === null ||
+    centralDirOffset === null
+  ) {
+    return false;
+  }
+
+  if (
+    diskNumber !== 0 ||
+    centralDirDisk !== 0 ||
+    entriesOnDisk !== totalEntries ||
+    totalEntries === 0 ||
+    totalEntries === 0xffff ||
+    totalEntries > ZIP_MAX_ENTRIES ||
+    centralDirSize === 0xffffffff ||
+    centralDirOffset === 0xffffffff
+  ) {
+    return false;
+  }
+
+  const centralDirEnd = centralDirOffset + centralDirSize;
+  if (
+    centralDirEnd > bytes.length ||
+    centralDirEnd > eocdOffset ||
+    centralDirOffset > centralDirEnd
+  ) {
+    return false;
+  }
+
+  let cursor = centralDirOffset;
+  let totalUncompressed = 0;
+  let hasContentTypes = false;
+  let hasDocxDocument = false;
+  let hasXlsxWorkbook = false;
+
+  for (let index = 0; index < totalEntries; index += 1) {
+    if (cursor + 46 > centralDirEnd) {
+      return false;
+    }
+
+    if (readZipU32(bytes, cursor) !== ZIP_CENTRAL_DIR_SIGNATURE) {
+      return false;
+    }
+
+    const flags = readZipU16(bytes, cursor + 8);
+    const compressionMethod = readZipU16(bytes, cursor + 10);
+    const compressedSize = readZipU32(bytes, cursor + 20);
+    const uncompressedSize = readZipU32(bytes, cursor + 24);
+    const fileNameLength = readZipU16(bytes, cursor + 28);
+    const extraLength = readZipU16(bytes, cursor + 30);
+    const commentLength = readZipU16(bytes, cursor + 32);
+    const localHeaderOffset = readZipU32(bytes, cursor + 42);
+
+    if (
+      flags === null ||
+      compressionMethod === null ||
+      compressedSize === null ||
+      uncompressedSize === null ||
+      fileNameLength === null ||
+      extraLength === null ||
+      commentLength === null ||
+      localHeaderOffset === null
+    ) {
+      return false;
+    }
+
+    if ((flags & 0x1) !== 0) {
+      return false; // ZIP criptografado
+    }
+
+    if (compressionMethod !== 0 && compressionMethod !== 8) {
+      return false;
+    }
+
+    if (fileNameLength <= 0 || fileNameLength > 1024) {
+      return false;
+    }
+
+    const entryEnd = cursor + 46 + fileNameLength + extraLength + commentLength;
+    if (entryEnd > centralDirEnd) {
+      return false;
+    }
+
+    const fileName = decodeZipName(
+      bytes.subarray(cursor + 46, cursor + 46 + fileNameLength),
+    );
+    if (!fileName || isSuspiciousZipEntryName(fileName)) {
+      return false;
+    }
+
+    const normalizedName = fileName.replace(/\\/g, "/").toLowerCase();
+    if (normalizedName === "[content_types].xml") {
+      hasContentTypes = true;
+    } else if (normalizedName === "word/document.xml") {
+      hasDocxDocument = true;
+    } else if (normalizedName === "xl/workbook.xml") {
+      hasXlsxWorkbook = true;
+    }
+
+    if (uncompressedSize > ZIP_MAX_ENTRY_UNCOMPRESSED_BYTES) {
+      return false;
+    }
+
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > ZIP_MAX_TOTAL_UNCOMPRESSED_BYTES) {
+      return false;
+    }
+
+    if (compressedSize === 0 && uncompressedSize > 0) {
+      return false;
+    }
+
+    if (compressedSize > bytes.length) {
+      return false;
+    }
+
+    if (
+      uncompressedSize > ZIP_RATIO_MIN_UNCOMPRESSED_BYTES &&
+      uncompressedSize > Math.max(1, compressedSize) * ZIP_MAX_COMPRESSION_RATIO
+    ) {
+      return false;
+    }
+
+    // Confere o cabeçalho local e se os dados declarados cabem no arquivo.
+    if (localHeaderOffset + 30 > centralDirOffset) {
+      return false;
+    }
+    if (readZipU32(bytes, localHeaderOffset) !== ZIP_LOCAL_HEADER_SIGNATURE) {
+      return false;
+    }
+    const localNameLength = readZipU16(bytes, localHeaderOffset + 26);
+    const localExtraLength = readZipU16(bytes, localHeaderOffset + 28);
+    if (localNameLength === null || localExtraLength === null) {
+      return false;
+    }
+    const localDataEnd =
+      localHeaderOffset +
+      30 +
+      localNameLength +
+      localExtraLength +
+      compressedSize;
+    if (localDataEnd > bytes.length) {
+      return false;
+    }
+
+    cursor = entryEnd;
+  }
+
+  if (cursor > centralDirEnd) {
+    return false;
+  }
+
+  if (!hasContentTypes) {
+    return false;
+  }
+
+  if (declared.canonicalExtension === "docx" && !hasDocxDocument) {
+    return false;
+  }
+
+  if (declared.canonicalExtension === "xlsx" && !hasXlsxWorkbook) {
+    return false;
+  }
+
+  return true;
 }

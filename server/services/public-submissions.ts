@@ -10,6 +10,7 @@ import { buildFormResponseSchema } from "@/lib/schemas/form";
 import { hashSubmissionKey, verifySubmissionKey } from "@/lib/submission-key";
 import { getFileStorage } from "@/lib/storage";
 import {
+  inspectOfficeFile,
   matchesDeclaredFileType,
   normalizeMimeType,
   resolveAllowedFileType,
@@ -33,9 +34,15 @@ import {
 } from "@/server/errors";
 import { recordPublicAudit } from "@/server/services/audit";
 import {
+  consumePublicActionRateLimit,
   findExpiredPendingUploads,
   withResolvedPublicLink,
 } from "@/server/services/public-links";
+
+export type PublicRequestContext = {
+  /** IP já normalizado pelo request; nunca persistido em claro. */
+  ip?: string | null;
+};
 
 function unavailable(): never {
   throw new PublicSubmissionUnavailableError();
@@ -76,7 +83,10 @@ export type SubmitResponseResult = {
 export async function startUpload(
   token: string | null | undefined,
   input: unknown,
+  context: PublicRequestContext = {},
 ): Promise<StartUploadResult> {
+  await consumePublicActionRateLimit("upload_start", context.ip);
+
   const parsed = startUploadSchema.safeParse(input);
   if (!parsed.success) {
     invalid();
@@ -94,7 +104,7 @@ export async function startUpload(
 
   const result = await withResolvedPublicLink(
     token,
-    { allowSubmitted: false, recordAccess: false },
+    { allowSubmitted: false, recordAccess: false, ip: context.ip },
     async (resolved) => {
       const field = resolved.definition.fields.find(
         (candidate) => candidate.id === data.fieldId,
@@ -197,7 +207,10 @@ export async function startUpload(
 export async function confirmUpload(
   token: string | null | undefined,
   input: unknown,
+  context: PublicRequestContext = {},
 ): Promise<ConfirmedUploadResult> {
+  await consumePublicActionRateLimit("upload_confirm", context.ip);
+
   const parsed = confirmUploadSchema.safeParse(input);
   if (!parsed.success) {
     invalid();
@@ -205,7 +218,7 @@ export async function confirmUpload(
 
   const result = await withResolvedPublicLink(
     token,
-    { allowSubmitted: false, recordAccess: false },
+    { allowSubmitted: false, recordAccess: false, ip: context.ip },
     async (resolved) => {
       const db = tenantDb();
       const file = await db.uploadedFile.findFirst({
@@ -239,13 +252,17 @@ export async function confirmUpload(
 
       let storage: ReturnType<typeof getFileStorage>;
       let head: Awaited<ReturnType<typeof storage.head>>;
+
+      const requiresFullContent =
+        allowed.kind === "zip" || allowed.kind === "text";
+      const readLimit = requiresFullContent ? UPLOAD_MAX_FILE_SIZE_BYTES : 4096;
       let bytes: Uint8Array | null;
 
       try {
         storage = getFileStorage();
         head = await storage.head(file.storageKey);
         bytes = head
-          ? await storage.read(file.storageKey, { maxBytes: 4096 })
+          ? await storage.read(file.storageKey, { maxBytes: readLimit })
           : null;
       } catch {
         throw new UploadFailedError();
@@ -285,7 +302,15 @@ export async function confirmUpload(
         invalid();
       }
 
-      if (!bytes || !matchesDeclaredFileType(allowed, bytes)) {
+      if (
+        !bytes ||
+        (requiresFullContent && bytes.byteLength !== actualSize) ||
+        !matchesDeclaredFileType(allowed, bytes)
+      ) {
+        invalid();
+      }
+
+      if (allowed.kind === "zip" && !inspectOfficeFile(allowed, bytes)) {
         invalid();
       }
 
@@ -362,7 +387,10 @@ type AnswerFileReference = {
 export async function submitResponse(
   token: string | null | undefined,
   input: unknown,
+  context: PublicRequestContext = {},
 ): Promise<SubmitResponseResult> {
+  await consumePublicActionRateLimit("submit", context.ip);
+
   const parsed = submitResponseSchema.safeParse(input);
   if (!parsed.success) {
     invalid();
@@ -373,7 +401,7 @@ export async function submitResponse(
 
   const result = await withResolvedPublicLink(
     token,
-    { allowSubmitted: true, recordAccess: false },
+    { allowSubmitted: true, recordAccess: false, ip: context.ip },
     async (resolved) => {
       const db = tenantDb();
 

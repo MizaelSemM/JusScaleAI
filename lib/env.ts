@@ -28,6 +28,29 @@ const envSchema = z
       .trim()
       .min(1)
       .default("JusScale AI <onboarding@resend.dev>"),
+    // Sal secreto para HMAC do rate limit público. O IP nunca é persistido em
+    // claro; a chave deriva de HMAC(IP, sal rotativo por período).
+    RATE_LIMIT_SALT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .trim()
+        .min(32, "RATE_LIMIT_SALT deve ter ao menos 32 caracteres")
+        .optional(),
+    ),
+    // Storage local isolado para E2E (Playwright). Desligado por padrão e
+    // proibido em produção: usado apenas pelo job E2E contra build local.
+    E2E_FILE_STORAGE: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.enum(["1"]).optional(),
+    ),
+    E2E_FILE_STORAGE_DIR: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
+    // Preenchido pela Vercel ("production", "preview", "development").
+    // Usado para impedir o storage local de E2E em produção.
+    VERCEL_ENV: z.string().optional(),
     NEXT_PHASE: z.string().optional(),
     // Sentry — opcionais. Sem SENTRY_DSN o SDK fica desligado e o build passa.
     SENTRY_DSN: z.string().optional(),
@@ -99,6 +122,24 @@ const envSchema = z
             message: "Configuração de storage S3 incompleta",
           });
         }
+      }
+    }
+
+    if (value.E2E_FILE_STORAGE === "1") {
+      if (value.VERCEL_ENV === "production") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["E2E_FILE_STORAGE"],
+          message: "E2E_FILE_STORAGE não é permitido em produção",
+        });
+      }
+
+      if (!value.E2E_FILE_STORAGE_DIR) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["E2E_FILE_STORAGE_DIR"],
+          message: "E2E_FILE_STORAGE_DIR é obrigatória com E2E_FILE_STORAGE=1",
+        });
       }
     }
   });

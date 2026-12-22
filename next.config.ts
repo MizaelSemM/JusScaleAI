@@ -13,22 +13,26 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Rota pública de coleta: nunca indexar, nunca guardar em cache, nunca
-  // permitir embedding e nunca vazar o token como referrer.
+  // Cabeçalhos estáticos de fallback (inclui respostas de erro do framework).
+  // A rota pública /c/* recebe CSP com nonce e 429 no proxy.ts, que também
+  // reaplica estes cabeçalhos em toda resposta, inclusive erros e 429.
   async headers() {
     return [
       {
-        source: "/c/:token",
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
+        source: "/c/:path*",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "Cache-Control", value: "no-store" },
           { key: "X-Frame-Options", value: "DENY" },
-          {
-            key: "Content-Security-Policy",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
     ];
