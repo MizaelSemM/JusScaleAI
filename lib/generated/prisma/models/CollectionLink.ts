@@ -282,6 +282,8 @@ export type CollectionLinkWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"CollectionLink"> | Date | string
   matter?: Prisma.XOR<Prisma.MatterScalarRelationFilter, Prisma.MatterWhereInput>
   formVersion?: Prisma.XOR<Prisma.FormVersionScalarRelationFilter, Prisma.FormVersionWhereInput>
+  formResponse?: Prisma.XOR<Prisma.FormResponseNullableScalarRelationFilter, Prisma.FormResponseWhereInput> | null
+  uploadedFiles?: Prisma.UploadedFileListRelationFilter
 }
 
 export type CollectionLinkOrderByWithRelationInput = {
@@ -300,6 +302,8 @@ export type CollectionLinkOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   matter?: Prisma.MatterOrderByWithRelationInput
   formVersion?: Prisma.FormVersionOrderByWithRelationInput
+  formResponse?: Prisma.FormResponseOrderByWithRelationInput
+  uploadedFiles?: Prisma.UploadedFileOrderByRelationAggregateInput
 }
 
 export type CollectionLinkWhereUniqueInput = Prisma.AtLeast<{
@@ -322,6 +326,8 @@ export type CollectionLinkWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"CollectionLink"> | Date | string
   matter?: Prisma.XOR<Prisma.MatterScalarRelationFilter, Prisma.MatterWhereInput>
   formVersion?: Prisma.XOR<Prisma.FormVersionScalarRelationFilter, Prisma.FormVersionWhereInput>
+  formResponse?: Prisma.XOR<Prisma.FormResponseNullableScalarRelationFilter, Prisma.FormResponseWhereInput> | null
+  uploadedFiles?: Prisma.UploadedFileListRelationFilter
 }, "id" | "tokenHash" | "id_organizationId">
 
 export type CollectionLinkOrderByWithAggregationInput = {
@@ -377,6 +383,8 @@ export type CollectionLinkCreateInput = {
   updatedAt?: Date | string
   matter: Prisma.MatterCreateNestedOneWithoutCollectionLinksInput
   formVersion: Prisma.FormVersionCreateNestedOneWithoutCollectionLinksInput
+  formResponse?: Prisma.FormResponseCreateNestedOneWithoutCollectionLinkInput
+  uploadedFiles?: Prisma.UploadedFileCreateNestedManyWithoutCollectionLinkInput
 }
 
 export type CollectionLinkUncheckedCreateInput = {
@@ -393,6 +401,8 @@ export type CollectionLinkUncheckedCreateInput = {
   accessCount?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  formResponse?: Prisma.FormResponseUncheckedCreateNestedOneWithoutCollectionLinkInput
+  uploadedFiles?: Prisma.UploadedFileUncheckedCreateNestedManyWithoutCollectionLinkInput
 }
 
 export type CollectionLinkUpdateInput = {
@@ -408,6 +418,8 @@ export type CollectionLinkUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   matter?: Prisma.MatterUpdateOneRequiredWithoutCollectionLinksNestedInput
   formVersion?: Prisma.FormVersionUpdateOneRequiredWithoutCollectionLinksNestedInput
+  formResponse?: Prisma.FormResponseUpdateOneWithoutCollectionLinkNestedInput
+  uploadedFiles?: Prisma.UploadedFileUpdateManyWithoutCollectionLinkNestedInput
 }
 
 export type CollectionLinkUncheckedUpdateInput = {
@@ -424,6 +436,8 @@ export type CollectionLinkUncheckedUpdateInput = {
   accessCount?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  formResponse?: Prisma.FormResponseUncheckedUpdateOneWithoutCollectionLinkNestedInput
+  uploadedFiles?: Prisma.UploadedFileUncheckedUpdateManyWithoutCollectionLinkNestedInput
 }
 
 export type CollectionLinkCreateManyInput = {
@@ -542,6 +556,11 @@ export type CollectionLinkSumOrderByAggregateInput = {
   accessCount?: Prisma.SortOrder
 }
 
+export type CollectionLinkScalarRelationFilter = {
+  is?: Prisma.CollectionLinkWhereInput
+  isNot?: Prisma.CollectionLinkWhereInput
+}
+
 export type CollectionLinkCreateNestedManyWithoutMatterInput = {
   create?: Prisma.XOR<Prisma.CollectionLinkCreateWithoutMatterInput, Prisma.CollectionLinkUncheckedCreateWithoutMatterInput> | Prisma.CollectionLinkCreateWithoutMatterInput[] | Prisma.CollectionLinkUncheckedCreateWithoutMatterInput[]
   connectOrCreate?: Prisma.CollectionLinkCreateOrConnectWithoutMatterInput | Prisma.CollectionLinkCreateOrConnectWithoutMatterInput[]
@@ -630,6 +649,34 @@ export type EnumCollectionLinkStatusFieldUpdateOperationsInput = {
   set?: $Enums.CollectionLinkStatus
 }
 
+export type CollectionLinkCreateNestedOneWithoutFormResponseInput = {
+  create?: Prisma.XOR<Prisma.CollectionLinkCreateWithoutFormResponseInput, Prisma.CollectionLinkUncheckedCreateWithoutFormResponseInput>
+  connectOrCreate?: Prisma.CollectionLinkCreateOrConnectWithoutFormResponseInput
+  connect?: Prisma.CollectionLinkWhereUniqueInput
+}
+
+export type CollectionLinkUpdateOneRequiredWithoutFormResponseNestedInput = {
+  create?: Prisma.XOR<Prisma.CollectionLinkCreateWithoutFormResponseInput, Prisma.CollectionLinkUncheckedCreateWithoutFormResponseInput>
+  connectOrCreate?: Prisma.CollectionLinkCreateOrConnectWithoutFormResponseInput
+  upsert?: Prisma.CollectionLinkUpsertWithoutFormResponseInput
+  connect?: Prisma.CollectionLinkWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CollectionLinkUpdateToOneWithWhereWithoutFormResponseInput, Prisma.CollectionLinkUpdateWithoutFormResponseInput>, Prisma.CollectionLinkUncheckedUpdateWithoutFormResponseInput>
+}
+
+export type CollectionLinkCreateNestedOneWithoutUploadedFilesInput = {
+  create?: Prisma.XOR<Prisma.CollectionLinkCreateWithoutUploadedFilesInput, Prisma.CollectionLinkUncheckedCreateWithoutUploadedFilesInput>
+  connectOrCreate?: Prisma.CollectionLinkCreateOrConnectWithoutUploadedFilesInput
+  connect?: Prisma.CollectionLinkWhereUniqueInput
+}
+
+export type CollectionLinkUpdateOneRequiredWithoutUploadedFilesNestedInput = {
+  create?: Prisma.XOR<Prisma.CollectionLinkCreateWithoutUploadedFilesInput, Prisma.CollectionLinkUncheckedCreateWithoutUploadedFilesInput>
+  connectOrCreate?: Prisma.CollectionLinkCreateOrConnectWithoutUploadedFilesInput
+  upsert?: Prisma.CollectionLinkUpsertWithoutUploadedFilesInput
+  connect?: Prisma.CollectionLinkWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CollectionLinkUpdateToOneWithWhereWithoutUploadedFilesInput, Prisma.CollectionLinkUpdateWithoutUploadedFilesInput>, Prisma.CollectionLinkUncheckedUpdateWithoutUploadedFilesInput>
+}
+
 export type CollectionLinkCreateWithoutMatterInput = {
   id?: string
   tokenHash: string
@@ -642,6 +689,8 @@ export type CollectionLinkCreateWithoutMatterInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   formVersion: Prisma.FormVersionCreateNestedOneWithoutCollectionLinksInput
+  formResponse?: Prisma.FormResponseCreateNestedOneWithoutCollectionLinkInput
+  uploadedFiles?: Prisma.UploadedFileCreateNestedManyWithoutCollectionLinkInput
 }
 
 export type CollectionLinkUncheckedCreateWithoutMatterInput = {
@@ -656,6 +705,8 @@ export type CollectionLinkUncheckedCreateWithoutMatterInput = {
   accessCount?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  formResponse?: Prisma.FormResponseUncheckedCreateNestedOneWithoutCollectionLinkInput
+  uploadedFiles?: Prisma.UploadedFileUncheckedCreateNestedManyWithoutCollectionLinkInput
 }
 
 export type CollectionLinkCreateOrConnectWithoutMatterInput = {
@@ -715,6 +766,8 @@ export type CollectionLinkCreateWithoutFormVersionInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   matter: Prisma.MatterCreateNestedOneWithoutCollectionLinksInput
+  formResponse?: Prisma.FormResponseCreateNestedOneWithoutCollectionLinkInput
+  uploadedFiles?: Prisma.UploadedFileCreateNestedManyWithoutCollectionLinkInput
 }
 
 export type CollectionLinkUncheckedCreateWithoutFormVersionInput = {
@@ -729,6 +782,8 @@ export type CollectionLinkUncheckedCreateWithoutFormVersionInput = {
   accessCount?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  formResponse?: Prisma.FormResponseUncheckedCreateNestedOneWithoutCollectionLinkInput
+  uploadedFiles?: Prisma.UploadedFileUncheckedCreateNestedManyWithoutCollectionLinkInput
 }
 
 export type CollectionLinkCreateOrConnectWithoutFormVersionInput = {
@@ -757,6 +812,170 @@ export type CollectionLinkUpdateManyWithWhereWithoutFormVersionInput = {
   data: Prisma.XOR<Prisma.CollectionLinkUpdateManyMutationInput, Prisma.CollectionLinkUncheckedUpdateManyWithoutFormVersionInput>
 }
 
+export type CollectionLinkCreateWithoutFormResponseInput = {
+  id?: string
+  tokenHash: string
+  status?: $Enums.CollectionLinkStatus
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  createdByUserId: string
+  lastAccessedAt?: Date | string | null
+  accessCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  matter: Prisma.MatterCreateNestedOneWithoutCollectionLinksInput
+  formVersion: Prisma.FormVersionCreateNestedOneWithoutCollectionLinksInput
+  uploadedFiles?: Prisma.UploadedFileCreateNestedManyWithoutCollectionLinkInput
+}
+
+export type CollectionLinkUncheckedCreateWithoutFormResponseInput = {
+  id?: string
+  organizationId: string
+  matterId: string
+  formVersionId: string
+  tokenHash: string
+  status?: $Enums.CollectionLinkStatus
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  createdByUserId: string
+  lastAccessedAt?: Date | string | null
+  accessCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  uploadedFiles?: Prisma.UploadedFileUncheckedCreateNestedManyWithoutCollectionLinkInput
+}
+
+export type CollectionLinkCreateOrConnectWithoutFormResponseInput = {
+  where: Prisma.CollectionLinkWhereUniqueInput
+  create: Prisma.XOR<Prisma.CollectionLinkCreateWithoutFormResponseInput, Prisma.CollectionLinkUncheckedCreateWithoutFormResponseInput>
+}
+
+export type CollectionLinkUpsertWithoutFormResponseInput = {
+  update: Prisma.XOR<Prisma.CollectionLinkUpdateWithoutFormResponseInput, Prisma.CollectionLinkUncheckedUpdateWithoutFormResponseInput>
+  create: Prisma.XOR<Prisma.CollectionLinkCreateWithoutFormResponseInput, Prisma.CollectionLinkUncheckedCreateWithoutFormResponseInput>
+  where?: Prisma.CollectionLinkWhereInput
+}
+
+export type CollectionLinkUpdateToOneWithWhereWithoutFormResponseInput = {
+  where?: Prisma.CollectionLinkWhereInput
+  data: Prisma.XOR<Prisma.CollectionLinkUpdateWithoutFormResponseInput, Prisma.CollectionLinkUncheckedUpdateWithoutFormResponseInput>
+}
+
+export type CollectionLinkUpdateWithoutFormResponseInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCollectionLinkStatusFieldUpdateOperationsInput | $Enums.CollectionLinkStatus
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdByUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  lastAccessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accessCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  matter?: Prisma.MatterUpdateOneRequiredWithoutCollectionLinksNestedInput
+  formVersion?: Prisma.FormVersionUpdateOneRequiredWithoutCollectionLinksNestedInput
+  uploadedFiles?: Prisma.UploadedFileUpdateManyWithoutCollectionLinkNestedInput
+}
+
+export type CollectionLinkUncheckedUpdateWithoutFormResponseInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  matterId?: Prisma.StringFieldUpdateOperationsInput | string
+  formVersionId?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCollectionLinkStatusFieldUpdateOperationsInput | $Enums.CollectionLinkStatus
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdByUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  lastAccessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accessCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  uploadedFiles?: Prisma.UploadedFileUncheckedUpdateManyWithoutCollectionLinkNestedInput
+}
+
+export type CollectionLinkCreateWithoutUploadedFilesInput = {
+  id?: string
+  tokenHash: string
+  status?: $Enums.CollectionLinkStatus
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  createdByUserId: string
+  lastAccessedAt?: Date | string | null
+  accessCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  matter: Prisma.MatterCreateNestedOneWithoutCollectionLinksInput
+  formVersion: Prisma.FormVersionCreateNestedOneWithoutCollectionLinksInput
+  formResponse?: Prisma.FormResponseCreateNestedOneWithoutCollectionLinkInput
+}
+
+export type CollectionLinkUncheckedCreateWithoutUploadedFilesInput = {
+  id?: string
+  organizationId: string
+  matterId: string
+  formVersionId: string
+  tokenHash: string
+  status?: $Enums.CollectionLinkStatus
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  createdByUserId: string
+  lastAccessedAt?: Date | string | null
+  accessCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  formResponse?: Prisma.FormResponseUncheckedCreateNestedOneWithoutCollectionLinkInput
+}
+
+export type CollectionLinkCreateOrConnectWithoutUploadedFilesInput = {
+  where: Prisma.CollectionLinkWhereUniqueInput
+  create: Prisma.XOR<Prisma.CollectionLinkCreateWithoutUploadedFilesInput, Prisma.CollectionLinkUncheckedCreateWithoutUploadedFilesInput>
+}
+
+export type CollectionLinkUpsertWithoutUploadedFilesInput = {
+  update: Prisma.XOR<Prisma.CollectionLinkUpdateWithoutUploadedFilesInput, Prisma.CollectionLinkUncheckedUpdateWithoutUploadedFilesInput>
+  create: Prisma.XOR<Prisma.CollectionLinkCreateWithoutUploadedFilesInput, Prisma.CollectionLinkUncheckedCreateWithoutUploadedFilesInput>
+  where?: Prisma.CollectionLinkWhereInput
+}
+
+export type CollectionLinkUpdateToOneWithWhereWithoutUploadedFilesInput = {
+  where?: Prisma.CollectionLinkWhereInput
+  data: Prisma.XOR<Prisma.CollectionLinkUpdateWithoutUploadedFilesInput, Prisma.CollectionLinkUncheckedUpdateWithoutUploadedFilesInput>
+}
+
+export type CollectionLinkUpdateWithoutUploadedFilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCollectionLinkStatusFieldUpdateOperationsInput | $Enums.CollectionLinkStatus
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdByUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  lastAccessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accessCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  matter?: Prisma.MatterUpdateOneRequiredWithoutCollectionLinksNestedInput
+  formVersion?: Prisma.FormVersionUpdateOneRequiredWithoutCollectionLinksNestedInput
+  formResponse?: Prisma.FormResponseUpdateOneWithoutCollectionLinkNestedInput
+}
+
+export type CollectionLinkUncheckedUpdateWithoutUploadedFilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  matterId?: Prisma.StringFieldUpdateOperationsInput | string
+  formVersionId?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCollectionLinkStatusFieldUpdateOperationsInput | $Enums.CollectionLinkStatus
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdByUserId?: Prisma.StringFieldUpdateOperationsInput | string
+  lastAccessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  accessCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  formResponse?: Prisma.FormResponseUncheckedUpdateOneWithoutCollectionLinkNestedInput
+}
+
 export type CollectionLinkCreateManyMatterInput = {
   id?: string
   formVersionId: string
@@ -783,6 +1002,8 @@ export type CollectionLinkUpdateWithoutMatterInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   formVersion?: Prisma.FormVersionUpdateOneRequiredWithoutCollectionLinksNestedInput
+  formResponse?: Prisma.FormResponseUpdateOneWithoutCollectionLinkNestedInput
+  uploadedFiles?: Prisma.UploadedFileUpdateManyWithoutCollectionLinkNestedInput
 }
 
 export type CollectionLinkUncheckedUpdateWithoutMatterInput = {
@@ -797,6 +1018,8 @@ export type CollectionLinkUncheckedUpdateWithoutMatterInput = {
   accessCount?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  formResponse?: Prisma.FormResponseUncheckedUpdateOneWithoutCollectionLinkNestedInput
+  uploadedFiles?: Prisma.UploadedFileUncheckedUpdateManyWithoutCollectionLinkNestedInput
 }
 
 export type CollectionLinkUncheckedUpdateManyWithoutMatterInput = {
@@ -839,6 +1062,8 @@ export type CollectionLinkUpdateWithoutFormVersionInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   matter?: Prisma.MatterUpdateOneRequiredWithoutCollectionLinksNestedInput
+  formResponse?: Prisma.FormResponseUpdateOneWithoutCollectionLinkNestedInput
+  uploadedFiles?: Prisma.UploadedFileUpdateManyWithoutCollectionLinkNestedInput
 }
 
 export type CollectionLinkUncheckedUpdateWithoutFormVersionInput = {
@@ -853,6 +1078,8 @@ export type CollectionLinkUncheckedUpdateWithoutFormVersionInput = {
   accessCount?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  formResponse?: Prisma.FormResponseUncheckedUpdateOneWithoutCollectionLinkNestedInput
+  uploadedFiles?: Prisma.UploadedFileUncheckedUpdateManyWithoutCollectionLinkNestedInput
 }
 
 export type CollectionLinkUncheckedUpdateManyWithoutFormVersionInput = {
@@ -869,6 +1096,35 @@ export type CollectionLinkUncheckedUpdateManyWithoutFormVersionInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type CollectionLinkCountOutputType
+ */
+
+export type CollectionLinkCountOutputType = {
+  uploadedFiles: number
+}
+
+export type CollectionLinkCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedFiles?: boolean | CollectionLinkCountOutputTypeCountUploadedFilesArgs
+}
+
+/**
+ * CollectionLinkCountOutputType without action
+ */
+export type CollectionLinkCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CollectionLinkCountOutputType
+   */
+  select?: Prisma.CollectionLinkCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * CollectionLinkCountOutputType without action
+ */
+export type CollectionLinkCountOutputTypeCountUploadedFilesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UploadedFileWhereInput
+}
 
 
 export type CollectionLinkSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -887,6 +1143,9 @@ export type CollectionLinkSelect<ExtArgs extends runtime.Types.Extensions.Intern
   updatedAt?: boolean
   matter?: boolean | Prisma.MatterDefaultArgs<ExtArgs>
   formVersion?: boolean | Prisma.FormVersionDefaultArgs<ExtArgs>
+  formResponse?: boolean | Prisma.CollectionLink$formResponseArgs<ExtArgs>
+  uploadedFiles?: boolean | Prisma.CollectionLink$uploadedFilesArgs<ExtArgs>
+  _count?: boolean | Prisma.CollectionLinkCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["collectionLink"]>
 
 export type CollectionLinkSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -945,6 +1204,9 @@ export type CollectionLinkOmit<ExtArgs extends runtime.Types.Extensions.Internal
 export type CollectionLinkInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   matter?: boolean | Prisma.MatterDefaultArgs<ExtArgs>
   formVersion?: boolean | Prisma.FormVersionDefaultArgs<ExtArgs>
+  formResponse?: boolean | Prisma.CollectionLink$formResponseArgs<ExtArgs>
+  uploadedFiles?: boolean | Prisma.CollectionLink$uploadedFilesArgs<ExtArgs>
+  _count?: boolean | Prisma.CollectionLinkCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CollectionLinkIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   matter?: boolean | Prisma.MatterDefaultArgs<ExtArgs>
@@ -960,6 +1222,8 @@ export type $CollectionLinkPayload<ExtArgs extends runtime.Types.Extensions.Inte
   objects: {
     matter: Prisma.$MatterPayload<ExtArgs>
     formVersion: Prisma.$FormVersionPayload<ExtArgs>
+    formResponse: Prisma.$FormResponsePayload<ExtArgs> | null
+    uploadedFiles: Prisma.$UploadedFilePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1371,6 +1635,8 @@ export interface Prisma__CollectionLinkClient<T, Null = never, ExtArgs extends r
   readonly [Symbol.toStringTag]: "PrismaPromise"
   matter<T extends Prisma.MatterDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MatterDefaultArgs<ExtArgs>>): Prisma.Prisma__MatterClient<runtime.Types.Result.GetResult<Prisma.$MatterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   formVersion<T extends Prisma.FormVersionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FormVersionDefaultArgs<ExtArgs>>): Prisma.Prisma__FormVersionClient<runtime.Types.Result.GetResult<Prisma.$FormVersionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  formResponse<T extends Prisma.CollectionLink$formResponseArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CollectionLink$formResponseArgs<ExtArgs>>): Prisma.Prisma__FormResponseClient<runtime.Types.Result.GetResult<Prisma.$FormResponsePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  uploadedFiles<T extends Prisma.CollectionLink$uploadedFilesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CollectionLink$uploadedFilesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UploadedFilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1811,6 +2077,49 @@ export type CollectionLinkDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many CollectionLinks to delete.
    */
   limit?: number
+}
+
+/**
+ * CollectionLink.formResponse
+ */
+export type CollectionLink$formResponseArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FormResponse
+   */
+  select?: Prisma.FormResponseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FormResponse
+   */
+  omit?: Prisma.FormResponseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FormResponseInclude<ExtArgs> | null
+  where?: Prisma.FormResponseWhereInput
+}
+
+/**
+ * CollectionLink.uploadedFiles
+ */
+export type CollectionLink$uploadedFilesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UploadedFile
+   */
+  select?: Prisma.UploadedFileSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UploadedFile
+   */
+  omit?: Prisma.UploadedFileOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UploadedFileInclude<ExtArgs> | null
+  where?: Prisma.UploadedFileWhereInput
+  orderBy?: Prisma.UploadedFileOrderByWithRelationInput | Prisma.UploadedFileOrderByWithRelationInput[]
+  cursor?: Prisma.UploadedFileWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UploadedFileScalarFieldEnum | Prisma.UploadedFileScalarFieldEnum[]
 }
 
 /**

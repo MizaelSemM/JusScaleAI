@@ -362,6 +362,40 @@ export type EnumCollectionLinkStatusWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
 }
 
+export type EnumUploadedFileStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileStatus | Prisma.EnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileStatusFilter<$PrismaModel> | $Enums.UploadedFileStatus
+}
+
+export type EnumUploadedFileScanStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileScanStatus | Prisma.EnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileScanStatusFilter<$PrismaModel> | $Enums.UploadedFileScanStatus
+}
+
+export type EnumUploadedFileStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileStatus | Prisma.EnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileStatusWithAggregatesFilter<$PrismaModel> | $Enums.UploadedFileStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUploadedFileStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUploadedFileStatusFilter<$PrismaModel>
+}
+
+export type EnumUploadedFileScanStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileScanStatus | Prisma.EnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileScanStatusWithAggregatesFilter<$PrismaModel> | $Enums.UploadedFileScanStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUploadedFileScanStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUploadedFileScanStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -667,6 +701,40 @@ export type NestedEnumCollectionLinkStatusWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCollectionLinkStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumUploadedFileStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileStatus | Prisma.EnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileStatusFilter<$PrismaModel> | $Enums.UploadedFileStatus
+}
+
+export type NestedEnumUploadedFileScanStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileScanStatus | Prisma.EnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileScanStatusFilter<$PrismaModel> | $Enums.UploadedFileScanStatus
+}
+
+export type NestedEnumUploadedFileStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileStatus | Prisma.EnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileStatus[] | Prisma.ListEnumUploadedFileStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileStatusWithAggregatesFilter<$PrismaModel> | $Enums.UploadedFileStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUploadedFileStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUploadedFileStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumUploadedFileScanStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UploadedFileScanStatus | Prisma.EnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UploadedFileScanStatus[] | Prisma.ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUploadedFileScanStatusWithAggregatesFilter<$PrismaModel> | $Enums.UploadedFileScanStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUploadedFileScanStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUploadedFileScanStatusFilter<$PrismaModel>
 }
 
 

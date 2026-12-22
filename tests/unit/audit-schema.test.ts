@@ -125,6 +125,67 @@ describe("schema de auditoria — recordAuditSchema", () => {
     ).toBe(false);
   });
 
+  it("aceita eventos públicos de resposta e download somente sem campos/metadados", () => {
+    const submission = recordAuditSchema.parse({
+      entityType: "submission",
+      entityId: "response-1",
+      action: "submission.received",
+    });
+    expect(submission.changedFields).toEqual([]);
+    expect(submission.metadata).toBeUndefined();
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "submission",
+        entityId: "response-1",
+        action: "submission.received",
+        changedFields: ["answers"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "submission",
+        entityId: "response-1",
+        action: "submission.received",
+        metadata: { fromStatus: "ABERTO", toStatus: "EM_ANDAMENTO" },
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "file",
+        entityId: "file-1",
+        action: "file.downloaded",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "file",
+        entityId: "file-1",
+        action: "file.downloaded",
+        changedFields: ["originalName"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "file",
+        entityId: "file-1",
+        action: "submission.received",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      recordAuditSchema.safeParse({
+        entityType: "submission",
+        entityId: "response-1",
+        action: "file.downloaded",
+      }).success,
+    ).toBe(false);
+  });
+
   it("aceita status_changed com metadados de status válidos", () => {
     const parsed = recordAuditSchema.parse({
       entityType: "matter",
@@ -369,6 +430,13 @@ describe("schema de auditoria — listAuditLogsSchema", () => {
     });
     expect(withDates.from?.toISOString()).toBe("2026-12-01T12:00:00.000Z");
     expect(withDates.to?.toISOString()).toBe("2026-12-20T12:00:00.000Z");
+
+    expect(
+      listAuditLogsSchema.parse({ entityType: "submission" }).entityType,
+    ).toBe("submission");
+    expect(listAuditLogsSchema.parse({ entityType: "file" }).entityType).toBe(
+      "file",
+    );
   });
 
   it("rejeita ator acima do limite", () => {

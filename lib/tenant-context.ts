@@ -79,3 +79,17 @@ export function requireAuthenticatedTenantContext(): TenantContext {
 
   return context as TenantContext;
 }
+
+/**
+ * Exige um contexto público derivado de link de coleta (sem usuário/papel).
+ * Usado apenas por eventos públicos explicitamente permitidos na auditoria.
+ */
+export function requirePublicTenantContext(): PublicTenantContext {
+  const context = requireTenantContext();
+
+  if (!("public" in context && context.public)) {
+    throw new Error("Esta operação exige um contexto público de coleta.");
+  }
+
+  return context as PublicTenantContext;
+}

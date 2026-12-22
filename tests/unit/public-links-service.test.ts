@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   prismaBase: {
     collectionLink: { findUnique: vi.fn() },
     organization: { findUnique: vi.fn() },
+    uploadedFile: { findMany: vi.fn() },
   },
   runWithPublicTenant: vi.fn(),
   tenantDb: vi.fn(),
@@ -17,8 +18,10 @@ vi.mock("@/lib/tenant-prisma", () => ({ tenantDb: mocks.tenantDb }));
 
 import { hashCollectionToken } from "@/lib/collection-token";
 import {
+  findExpiredPendingUploads,
   PUBLIC_FORM_TITLE,
   resolvePublicLink,
+  withResolvedPublicLink,
 } from "@/server/services/public-links";
 
 const future = new Date("2099-01-01T00:00:00.000Z");
@@ -50,6 +53,7 @@ const link = {
 const db = {
   matter: { findFirst: vi.fn() },
   formVersion: { findFirst: vi.fn() },
+  formResponse: { findFirst: vi.fn() },
   collectionLink: { update: vi.fn() },
 };
 
@@ -73,7 +77,9 @@ describe("server/services/public-links", () => {
       definition,
       form: { name: "Coleta", description: "Descrição", status: "PUBLICADO" },
     });
+    db.formResponse.findFirst.mockResolvedValue(null);
     db.collectionLink.update.mockResolvedValue({ id: "link-1" });
+    mocks.prismaBase.uploadedFile.findMany.mockResolvedValue([]);
   });
 
   it("resolve link válido sem expor PII e incrementa acesso atomicamente", async () => {
@@ -87,6 +93,7 @@ describe("server/services/public-links", () => {
       formDescription: "Descrição",
       definition,
     });
+    expect(view?.submissionKey).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const serialized = JSON.stringify(view);
     for (const pii of [
       "cliente",
@@ -187,6 +194,84 @@ describe("server/services/public-links", () => {
       form: { name: "Coleta", description: null, status: "PUBLICADO" },
     });
     expect(await resolvePublicLink("token")).toBeNull();
+  });
+
+  it("retorna null quando o link já recebeu resposta", async () => {
+    db.formResponse.findFirst.mockResolvedValueOnce({
+      submittedAt: new Date("2026-12-21T13:00:00.000Z"),
+    });
+
+    expect(await resolvePublicLink("token-ja-enviado")).toBeNull();
+    expect(db.collectionLink.update).not.toHaveBeenCalled();
+  });
+
+  it("executa handler no contexto público revalidando link já concluído quando permitido", async () => {
+    const submittedAt = new Date("2026-12-21T13:00:00.000Z");
+    db.formResponse.findFirst.mockResolvedValueOnce({ submittedAt });
+    const handler = vi.fn(
+      async (resolved: { linkId: string; submittedAt: Date | null }) => ({
+        linkId: resolved.linkId,
+        submittedAt: resolved.submittedAt,
+      }),
+    );
+
+    const result = await withResolvedPublicLink(
+      "token-acao",
+      { allowSubmitted: true, recordAccess: false },
+      handler,
+    );
+
+    expect(result).toEqual({ linkId: "link-1", submittedAt });
+    expect(handler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        linkId: "link-1",
+        organizationId: "org-1",
+        matterId: "matter-1",
+        formVersionId: "version-1",
+        submittedAt,
+      }),
+    );
+    expect(db.collectionLink.update).not.toHaveBeenCalled();
+
+    const blockedHandler = vi.fn();
+    db.formResponse.findFirst.mockResolvedValueOnce({ submittedAt });
+    await expect(
+      withResolvedPublicLink(
+        "token-bloqueado",
+        { allowSubmitted: false, recordAccess: false },
+        blockedHandler,
+      ),
+    ).resolves.toBeNull();
+    expect(blockedHandler).not.toHaveBeenCalled();
+
+    db.formResponse.findFirst.mockResolvedValue(null);
+    const actionCalls = [];
+    for (let index = 0; index < 11; index += 1) {
+      actionCalls.push(
+        await withResolvedPublicLink(
+          "token-acoes-rate-limit",
+          { allowSubmitted: false, recordAccess: false },
+          () => true,
+        ),
+      );
+    }
+    expect(actionCalls).toEqual(Array(11).fill(true));
+  });
+
+  it("busca uploads PENDENTES antigos para expurgo no módulo de sistema", async () => {
+    const cutoff = new Date("2026-12-20T12:00:00.000Z");
+    mocks.prismaBase.uploadedFile.findMany.mockResolvedValueOnce([
+      { id: "file-1", organizationId: "org-1", storageKey: "org-1/file-1" },
+    ]);
+
+    await expect(findExpiredPendingUploads(cutoff)).resolves.toEqual([
+      { id: "file-1", organizationId: "org-1", storageKey: "org-1/file-1" },
+    ]);
+    expect(mocks.prismaBase.uploadedFile.findMany).toHaveBeenCalledWith({
+      where: { status: "PENDENTE", createdAt: { lt: cutoff } },
+      select: { id: true, organizationId: true, storageKey: true },
+      orderBy: { createdAt: "asc" },
+    });
   });
 
   it("aplica limite básico de tentativas por janela sem registrar IP", async () => {

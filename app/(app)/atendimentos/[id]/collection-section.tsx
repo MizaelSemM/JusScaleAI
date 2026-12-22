@@ -32,6 +32,10 @@ function formatDateTime(value: Date): string {
 }
 
 function linkState(link: CollectionSectionProps["links"][number]): string {
+  if (link.submittedAt) {
+    return "Concluído";
+  }
+
   if (link.status === "REVOGADO" || link.revokedAt) {
     return "Revogado";
   }
@@ -81,10 +85,11 @@ export function CollectionSection({
       <CardHeader>
         <CardTitle>Coleta de dados</CardTitle>
         <CardDescription>
-          Gere um link público para o cliente preencher um formulário publicado.
-          O link expira automaticamente e pode ser revogado a qualquer momento.
-          Nesta fase o cliente apenas visualiza o formulário — o envio das
-          respostas estará disponível em breve.
+          Gere um link público para o cliente responder ao formulário publicado
+          e enviar documentos. Cada link aceita um único envio; após a resposta,
+          o estado fica &quot;Concluído&quot; e um novo envio exige gerar outro
+          link. O link expira automaticamente e pode ser revogado a qualquer
+          momento.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
@@ -237,6 +242,11 @@ function RevokeLinkRow({
             ? ` · Último acesso em ${formatDateTime(link.lastAccessedAt)}`
             : ""}
         </span>
+        {link.submittedAt ? (
+          <span className="text-xs text-muted-foreground">
+            Resposta recebida em {formatDateTime(link.submittedAt)}
+          </span>
+        ) : null}
         {revokeState.error ? (
           <span role="alert" className="text-sm text-destructive">
             {revokeState.error}

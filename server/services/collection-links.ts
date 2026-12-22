@@ -46,6 +46,8 @@ export type CollectionLinkSummary = Pick<
   | "lastAccessedAt"
   | "accessCount"
 > & {
+  /** Data de envio da resposta; presente => link concluído. */
+  submittedAt: Date | null;
   formVersion: Pick<FormVersion, "version" | "publishedAt"> & {
     form: Pick<Form, "id" | "name" | "status">;
   };
@@ -103,6 +105,7 @@ type LinkWithVersion = CollectionLink & {
   formVersion: Pick<FormVersion, "version" | "publishedAt"> & {
     form: Pick<Form, "id" | "name" | "status">;
   };
+  formResponse?: { submittedAt: Date } | null;
 };
 
 function toLinkSummary(link: LinkWithVersion): CollectionLinkSummary {
@@ -114,6 +117,7 @@ function toLinkSummary(link: LinkWithVersion): CollectionLinkSummary {
     createdAt: link.createdAt,
     lastAccessedAt: link.lastAccessedAt,
     accessCount: link.accessCount,
+    submittedAt: link.formResponse?.submittedAt ?? null,
     formVersion: {
       version: link.formVersion.version,
       publishedAt: link.formVersion.publishedAt,
@@ -197,6 +201,9 @@ export async function createCollectionLink(
               },
             },
           },
+          formResponse: {
+            select: { submittedAt: true },
+          },
         },
       });
 
@@ -258,6 +265,9 @@ export async function listCollectionLinksForMatter(
             select: { id: true, name: true, status: true },
           },
         },
+      },
+      formResponse: {
+        select: { submittedAt: true },
       },
     },
     orderBy: [{ createdAt: "desc" }],

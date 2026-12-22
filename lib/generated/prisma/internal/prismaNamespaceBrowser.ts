@@ -62,7 +62,9 @@ export const ModelName = {
   Form: 'Form',
   FormVersion: 'FormVersion',
   AuditLog: 'AuditLog',
-  CollectionLink: 'CollectionLink'
+  CollectionLink: 'CollectionLink',
+  FormResponse: 'FormResponse',
+  UploadedFile: 'UploadedFile'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -260,6 +262,39 @@ export const CollectionLinkScalarFieldEnum = {
 } as const
 
 export type CollectionLinkScalarFieldEnum = (typeof CollectionLinkScalarFieldEnum)[keyof typeof CollectionLinkScalarFieldEnum]
+
+
+export const FormResponseScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  collectionLinkId: 'collectionLinkId',
+  matterId: 'matterId',
+  formVersionId: 'formVersionId',
+  answers: 'answers',
+  submittedAt: 'submittedAt',
+  submissionKeyHash: 'submissionKeyHash'
+} as const
+
+export type FormResponseScalarFieldEnum = (typeof FormResponseScalarFieldEnum)[keyof typeof FormResponseScalarFieldEnum]
+
+
+export const UploadedFileScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  collectionLinkId: 'collectionLinkId',
+  responseId: 'responseId',
+  fieldId: 'fieldId',
+  storageKey: 'storageKey',
+  originalName: 'originalName',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  status: 'status',
+  scanStatus: 'scanStatus',
+  createdAt: 'createdAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type UploadedFileScalarFieldEnum = (typeof UploadedFileScalarFieldEnum)[keyof typeof UploadedFileScalarFieldEnum]
 
 
 export const SortOrder = {

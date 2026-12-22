@@ -200,6 +200,9 @@ async function AuditoriaContent({
                     <option value="client">Clientes</option>
                     <option value="matter">Atendimentos</option>
                     <option value="form">Formulários</option>
+                    <option value="collection_link">Links de coleta</option>
+                    <option value="submission">Respostas</option>
+                    <option value="file">Arquivos</option>
                   </select>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -326,7 +329,7 @@ async function AuditoriaContent({
                           <div className="flex flex-col gap-0.5">
                             <dt className="text-muted-foreground">Ator</dt>
                             <dd className="break-all font-mono text-xs">
-                              {log.actorUserId}
+                              {log.actorUserId ?? "Sistema (envio público)"}
                             </dd>
                           </div>
                           <div className="flex flex-col gap-0.5">

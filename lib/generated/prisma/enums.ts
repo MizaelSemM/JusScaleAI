@@ -53,3 +53,20 @@ export const CollectionLinkStatus = {
 } as const
 
 export type CollectionLinkStatus = (typeof CollectionLinkStatus)[keyof typeof CollectionLinkStatus]
+
+
+export const UploadedFileStatus = {
+  PENDENTE: 'PENDENTE',
+  CONFIRMADO: 'CONFIRMADO'
+} as const
+
+export type UploadedFileStatus = (typeof UploadedFileStatus)[keyof typeof UploadedFileStatus]
+
+
+export const UploadedFileScanStatus = {
+  NAO_VERIFICADO: 'NAO_VERIFICADO',
+  LIMPO: 'LIMPO',
+  INFECTADO: 'INFECTADO'
+} as const
+
+export type UploadedFileScanStatus = (typeof UploadedFileScanStatus)[keyof typeof UploadedFileScanStatus]

@@ -3,6 +3,8 @@ export const AUDIT_ENTITY_TYPES = [
   "matter",
   "form",
   "collection_link",
+  "submission",
+  "file",
 ] as const;
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
@@ -22,6 +24,8 @@ export const AUDIT_ACTIONS = [
   "form.archived",
   "collection_link.created",
   "collection_link.revoked",
+  "submission.received",
+  "file.downloaded",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -31,6 +35,8 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<AuditEntityType, string> = {
   matter: "Atendimento",
   form: "Formulário",
   collection_link: "Link de coleta",
+  submission: "Resposta",
+  file: "Arquivo",
 };
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -48,6 +54,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   "form.archived": "Formulário arquivado",
   "collection_link.created": "Link de coleta criado",
   "collection_link.revoked": "Link de coleta revogado",
+  "submission.received": "Resposta recebida",
+  "file.downloaded": "Arquivo baixado",
 };
 
 export const AUDIT_ENTITY_FIELDS = {
@@ -71,6 +79,9 @@ export const AUDIT_ENTITY_FIELDS = {
   ],
   form: ["name", "description", "area", "status"],
   collection_link: ["matterId", "formVersionId", "expiresAt", "status"],
+  // Eventos sem valores: respostas e arquivos nunca expõem conteúdo, nomes ou PII.
+  submission: [],
+  file: [],
 } as const satisfies Record<AuditEntityType, readonly string[]>;
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {

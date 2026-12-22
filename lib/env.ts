@@ -34,6 +34,33 @@ const envSchema = z
     SENTRY_ORG: z.string().optional(),
     SENTRY_PROJECT: z.string().optional(),
     SENTRY_AUTH_TOKEN: z.string().optional(),
+    // Storage privado S3-compatível (Supabase Storage/S3/MinIO). Opcionais em
+    // desenvolvimento/testes; obrigatórias para o adapter de produção em runtime.
+    STORAGE_S3_ENDPOINT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .url({
+          protocol: /^https?$/,
+          error: "STORAGE_S3_ENDPOINT deve ser uma URL http(s) válida",
+        })
+        .optional(),
+    ),
+    STORAGE_S3_REGION: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).default("us-east-1"),
+    ),
+    STORAGE_S3_BUCKET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
+    STORAGE_S3_ACCESS_KEY_ID: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
+    STORAGE_S3_SECRET_ACCESS_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
   })
   .superRefine((value, ctx) => {
     const isBuildPhase = value.NEXT_PHASE === "phase-production-build";
@@ -48,6 +75,31 @@ const envSchema = z
         path: ["RESEND_API_KEY"],
         message: "RESEND_API_KEY é obrigatória em produção",
       });
+    }
+
+    const storageVariables = [
+      "STORAGE_S3_ENDPOINT",
+      "STORAGE_S3_BUCKET",
+      "STORAGE_S3_ACCESS_KEY_ID",
+      "STORAGE_S3_SECRET_ACCESS_KEY",
+    ] as const;
+    const configuredStorageVariables = storageVariables.filter(
+      (key) => value[key] !== undefined,
+    );
+
+    if (
+      configuredStorageVariables.length > 0 &&
+      configuredStorageVariables.length < storageVariables.length
+    ) {
+      for (const key of storageVariables) {
+        if (value[key] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "Configuração de storage S3 incompleta",
+          });
+        }
+      }
     }
   });
 

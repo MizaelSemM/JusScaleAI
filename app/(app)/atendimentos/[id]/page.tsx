@@ -28,8 +28,13 @@ import {
   listPublishedFormVersions,
 } from "@/server/services/collection-links";
 import { getMatter } from "@/server/services/matters";
+import {
+  getResponseForMatter,
+  listFilesForMatter,
+} from "@/server/services/responses";
 import { archiveMatterAction, changeMatterStatusAction } from "../actions";
 import { CollectionSection } from "./collection-section";
+import { ResponsesSection } from "./responses-section";
 import { MatterStatusForm } from "../matter-status-form";
 
 export const metadata: Metadata = {
@@ -120,9 +125,11 @@ async function AtendimentoContent({
         org: organizationId,
       });
 
-      const [publishedForms, links] = await Promise.all([
+      const [publishedForms, links, response, files] = await Promise.all([
         listPublishedFormVersions(),
         listCollectionLinksForMatter(matter.id),
+        getResponseForMatter(matter.id),
+        listFilesForMatter(matter.id),
       ]);
 
       return (
@@ -280,6 +287,12 @@ async function AtendimentoContent({
             forms={publishedForms}
             links={links}
             canCreate={!isArchived}
+          />
+
+          <ResponsesSection
+            organizationId={organizationId}
+            response={response}
+            files={files}
           />
 
           <p className="text-xs text-muted-foreground">

@@ -1,6 +1,9 @@
 import type { AuditLog, Prisma } from "@/lib/generated/prisma/client";
 import { listAuditLogsSchema, recordAuditSchema } from "@/lib/schemas/audit";
-import { requireAuthenticatedTenantContext } from "@/lib/tenant-context";
+import {
+  requireAuthenticatedTenantContext,
+  requirePublicTenantContext,
+} from "@/lib/tenant-context";
 import { tenantDb } from "@/lib/tenant-prisma";
 import { AuditError, ForbiddenError } from "@/server/errors";
 
@@ -40,6 +43,11 @@ export async function recordAudit(
     throw new AuditError();
   }
 
+  // Eventos públicos usam ator nulo e passam por recordPublicAudit.
+  if (parsed.data.action === "submission.received") {
+    throw new AuditError();
+  }
+
   const context = requireAuthenticatedTenantContext();
   const data = parsed.data;
   const db = client ?? tenantDb();
@@ -53,6 +61,54 @@ export async function recordAudit(
         action: data.action,
         changedFields: data.changedFields,
         metadata: data.metadata ?? undefined,
+        requestId: data.requestId ?? null,
+      },
+    } as unknown as Prisma.AuditLogCreateArgs as never);
+
+    return created as AuditLog;
+  } catch {
+    throw new AuditError();
+  }
+}
+
+const PUBLIC_AUDIT_ACTIONS = new Set(["submission.received"]);
+
+/**
+ * Registra evento de auditoria de fluxo público com ator nulo (sem usuário).
+ * Hoje só `submission.received` é permitido; nunca grava respostas, nomes de
+ * arquivo ou PII. Deve rodar dentro de `runWithPublicTenant()`.
+ */
+export async function recordPublicAudit(
+  input: unknown,
+  client?: AuditWriter,
+): Promise<AuditLog> {
+  const parsed = recordAuditSchema.safeParse(input);
+
+  if (!parsed.success) {
+    throw new AuditError();
+  }
+
+  const data = parsed.data;
+
+  if (
+    data.entityType !== "submission" ||
+    !PUBLIC_AUDIT_ACTIONS.has(data.action)
+  ) {
+    throw new AuditError();
+  }
+
+  requirePublicTenantContext();
+  const db = client ?? tenantDb();
+
+  try {
+    const created = await db.auditLog.create({
+      data: {
+        actorUserId: null,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        action: data.action,
+        changedFields: data.changedFields,
+        metadata: undefined,
         requestId: data.requestId ?? null,
       },
     } as unknown as Prisma.AuditLogCreateArgs as never);
@@ -116,5 +172,7 @@ export async function listAuditActors(): Promise<string[]> {
     orderBy: { actorUserId: "asc" },
   });
 
-  return rows.map((row) => row.actorUserId);
+  return rows
+    .map((row) => row.actorUserId)
+    .filter((actorUserId): actorUserId is string => actorUserId !== null);
 }

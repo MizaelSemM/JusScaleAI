@@ -19,6 +19,7 @@ import {
   isValidCpf,
   normalizePhoneNumber,
 } from "@/lib/schemas/client";
+import { UPLOAD_MAX_FILES_PER_FIELD } from "@/lib/storage/types";
 
 function optionalTextToNull(value: unknown): unknown {
   if (value === undefined || value === null) {
@@ -38,6 +39,7 @@ export const FORM_AREA_MAX_LENGTH = 100;
 export const FORM_ANSWER_TEXTO_CURTO_MAX_LENGTH = 500;
 export const FORM_ANSWER_TEXTO_LONGO_MAX_LENGTH = 5000;
 export const FORM_ANSWER_ARQUIVO_REFERENCE_MAX_LENGTH = 500;
+export const FORM_RESPONSE_MAX_TOTAL_BYTES = 64 * 1024;
 export const FORM_LIST_DEFAULT_PAGE_SIZE = 10;
 export const FORM_LIST_MAX_PAGE_SIZE = 50;
 
@@ -388,6 +390,7 @@ function createFieldResponseSchema(field: FormFieldDefinition): z.ZodTypeAny {
           { error: "Selecione ao menos uma opção." },
         )
         .min(1, "Selecione ao menos uma opção.")
+        .max(field.options?.length ?? 0, "Quantidade de opções inválida.")
         .refine(
           (values) => new Set(values).size === values.length,
           "Não repita opções.",
@@ -399,12 +402,14 @@ function createFieldResponseSchema(field: FormFieldDefinition): z.ZodTypeAny {
       return z
         .string({ error: "Informe um CPF válido." })
         .trim()
+        .max(30, "Informe um CPF válido.")
         .refine(isValidCpf, "Informe um CPF válido.")
         .transform((value) => value.replace(/\D/g, ""));
     case "CNPJ":
       return z
         .string({ error: "Informe um CNPJ válido." })
         .trim()
+        .max(30, "Informe um CNPJ válido.")
         .refine(isValidCnpj, "Informe um CNPJ válido.")
         .transform((value) => value.replace(/\D/g, ""));
     case "EMAIL":
@@ -433,14 +438,24 @@ function createFieldResponseSchema(field: FormFieldDefinition): z.ZodTypeAny {
           return phone;
         });
     case "ARQUIVO":
-      // Upload ainda não faz parte desta tarefa (008): a referência é apenas
-      // texto não vazio. O schema será substituído/estendido quando o upload
-      // privado existir.
       return z
-        .string({ error: "Arquivo inválido." })
-        .trim()
-        .min(1, "Arquivo inválido.")
-        .max(FORM_ANSWER_ARQUIVO_REFERENCE_MAX_LENGTH, "Arquivo inválido.");
+        .array(
+          z
+            .string({ error: "Arquivo inválido." })
+            .trim()
+            .min(1, "Arquivo inválido.")
+            .max(FORM_ANSWER_ARQUIVO_REFERENCE_MAX_LENGTH, "Arquivo inválido."),
+          { error: "Arquivo inválido." },
+        )
+        .min(1, "Envie ao menos um arquivo.")
+        .max(
+          UPLOAD_MAX_FILES_PER_FIELD,
+          `Envie no máximo ${UPLOAD_MAX_FILES_PER_FIELD} arquivos por campo.`,
+        )
+        .refine(
+          (values) => new Set(values).size === values.length,
+          "Arquivo repetido.",
+        );
   }
 }
 
@@ -480,9 +495,18 @@ export function buildFormResponseSchema(
       : makeOptionalResponseSchema(fieldSchema);
   }
 
-  return z.object(shape).strict() as unknown as z.ZodType<
-    Record<string, unknown>
-  >;
+  const objectSchema = z.object(shape).strict();
+
+  return objectSchema.superRefine((value, ctx) => {
+    const encoded = new TextEncoder().encode(JSON.stringify(value));
+    if (encoded.byteLength > FORM_RESPONSE_MAX_TOTAL_BYTES) {
+      ctx.addIssue({
+        code: "custom",
+        path: [],
+        message: "As respostas excedem o limite total permitido.",
+      });
+    }
+  }) as unknown as z.ZodType<Record<string, unknown>>;
 }
 
 export type ParsedFormDefinition = FormDefinition;

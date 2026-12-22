@@ -460,7 +460,7 @@ describe("lib/schemas/form — respostas geradas a partir da versão", () => {
     cnpj: VALID_CNPJ,
     email: "  Maria@Exemplo.COM ",
     telefone: "+55 (11) 91234-5678",
-    arquivo: "referencia-arquivo",
+    arquivo: ["referencia-arquivo"],
   };
 
   it("valida e normaliza respostas de todos os tipos", () => {
@@ -479,7 +479,7 @@ describe("lib/schemas/form — respostas geradas a partir da versão", () => {
       cnpj: "11222333000181",
       email: "maria@exemplo.com",
       telefone: "11912345678",
-      arquivo: "referencia-arquivo",
+      arquivo: ["referencia-arquivo"],
     });
   });
 
@@ -499,7 +499,7 @@ describe("lib/schemas/form — respostas geradas a partir da versão", () => {
         cnpj: undefined,
         email: "",
         telefone: "",
-        arquivo: "",
+        arquivo: [],
       }),
     ).toEqual({
       "texto-curto": "Maria",
@@ -547,6 +547,10 @@ describe("lib/schemas/form — respostas geradas a partir da versão", () => {
       { ...validAnswers, cnpj: "11.222.333/0001-80" },
       { ...validAnswers, email: "email-invalido" },
       { ...validAnswers, telefone: "123" },
+      { ...validAnswers, arquivo: "referencia-arquivo" },
+      { ...validAnswers, arquivo: ["a", "a"] },
+      { ...validAnswers, "texto-curto": "x".repeat(501) },
+      { ...validAnswers, "texto-longo": "x".repeat(5001) },
       { ...validAnswers, "campo-extra": "x" },
     ];
 
@@ -568,9 +572,42 @@ describe("lib/schemas/form — respostas geradas a partir da versão", () => {
         ],
       }),
     );
-    expect(requiredFileSchema.safeParse({ arquivo: "   " }).success).toBe(
+    expect(requiredFileSchema.safeParse({ arquivo: ["   "] }).success).toBe(
       false,
     );
+    expect(requiredFileSchema.safeParse({ arquivo: [] }).success).toBe(false);
+    expect(requiredFileSchema.safeParse({ arquivo: "ref" }).success).toBe(
+      false,
+    );
+    expect(
+      requiredFileSchema.safeParse({ arquivo: ["a", "b", "c", "d", "e", "f"] })
+        .success,
+    ).toBe(false);
+  });
+
+  it("limita o tamanho total das respostas a 64 KB", () => {
+    const fields = Array.from({ length: 14 }, (_, index) => ({
+      id: `campo-${index}`,
+      type: "TEXTO_LONGO" as const,
+      label: `Campo ${index}`,
+      helpText: null,
+      required: true,
+      order: index,
+    }));
+    const schema = buildFormResponseSchema(responseVersion({ fields }));
+    const answers = Object.fromEntries(
+      fields.map((field) => [field.id, "x".repeat(5000)]),
+    );
+
+    expect(schema.safeParse(answers).success).toBe(false);
+
+    const twelveFields = buildFormResponseSchema(
+      responseVersion({ fields: fields.slice(0, 12) }),
+    );
+    const twelveAnswers = Object.fromEntries(
+      fields.slice(0, 12).map((field) => [field.id, "x".repeat(5000)]),
+    );
+    expect(twelveFields.safeParse(twelveAnswers).success).toBe(true);
   });
 
   it("gera o schema a partir da definição da versão publicada, não do rascunho", () => {

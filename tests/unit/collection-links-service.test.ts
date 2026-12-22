@@ -247,6 +247,7 @@ describe("server/services/collection-links", () => {
         createdAt: now,
         lastAccessedAt: null,
         accessCount: 0,
+        submittedAt: null,
         formVersion: {
           version: 1,
           publishedAt: now,

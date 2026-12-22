@@ -4,6 +4,7 @@ import { AuditError, ForbiddenError } from "@/server/errors";
 const mocks = vi.hoisted(() => ({
   tenantDb: vi.fn(),
   requireAuthenticatedTenantContext: vi.fn(),
+  requirePublicTenantContext: vi.fn(),
 }));
 
 vi.mock("@/lib/tenant-prisma", () => ({
@@ -12,6 +13,7 @@ vi.mock("@/lib/tenant-prisma", () => ({
 
 vi.mock("@/lib/tenant-context", () => ({
   requireAuthenticatedTenantContext: mocks.requireAuthenticatedTenantContext,
+  requirePublicTenantContext: mocks.requirePublicTenantContext,
 }));
 
 import * as auditService from "@/server/services/audit";
@@ -19,6 +21,7 @@ import {
   listAuditActors,
   listAuditLogs,
   recordAudit,
+  recordPublicAudit,
 } from "@/server/services/audit";
 
 const auditRecord = {
@@ -50,6 +53,12 @@ describe("server/services/audit", () => {
       organizationId: "org-1",
       userId: "user-1",
       role: "OWNER",
+    });
+    mocks.requirePublicTenantContext.mockReturnValue({
+      organizationId: "org-1",
+      userId: null,
+      role: null,
+      public: true,
     });
     db.auditLog.create.mockResolvedValue(auditRecord);
     db.auditLog.findMany.mockResolvedValue([auditRecord]);
@@ -145,6 +154,101 @@ describe("server/services/audit", () => {
     await expect(failedWrite).rejects.not.toThrow("maria@exemplo.com");
   });
 
+  it("bloqueia submission.received no fluxo autenticado e exige contexto público para eventos públicos", async () => {
+    await expect(
+      recordAudit({
+        entityType: "submission",
+        entityId: "response-1",
+        action: "submission.received",
+        changedFields: [],
+      }),
+    ).rejects.toBeInstanceOf(AuditError);
+    expect(db.auditLog.create).not.toHaveBeenCalled();
+
+    mocks.requirePublicTenantContext.mockImplementationOnce(() => {
+      throw new Error("contexto público ausente");
+    });
+    await expect(
+      recordPublicAudit({
+        entityType: "submission",
+        entityId: "response-1",
+        action: "submission.received",
+      }),
+    ).rejects.toThrow("contexto público ausente");
+    expect(db.auditLog.create).not.toHaveBeenCalled();
+
+    await expect(
+      recordPublicAudit({
+        entityType: "file",
+        entityId: "file-1",
+        action: "file.downloaded",
+      }),
+    ).rejects.toBeInstanceOf(AuditError);
+
+    await expect(
+      recordPublicAudit({
+        entityType: "submission",
+        entityId: "response-1",
+        action: "submission.received",
+        changedFields: ["answers"],
+      }),
+    ).rejects.toBeInstanceOf(AuditError);
+    expect(db.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it("registra auditoria pública com ator nulo, sem metadados e sem PII", async () => {
+    await recordPublicAudit({
+      entityType: "submission",
+      entityId: "response-1",
+      action: "submission.received",
+      changedFields: [],
+      requestId: "req-1",
+    });
+
+    expect(db.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorUserId: null,
+        entityType: "submission",
+        entityId: "response-1",
+        action: "submission.received",
+        changedFields: [],
+        metadata: undefined,
+        requestId: "req-1",
+      },
+    });
+    expect(mocks.requirePublicTenantContext).toHaveBeenCalled();
+    expect(mocks.requireAuthenticatedTenantContext).not.toHaveBeenCalled();
+    expect(db.auditLog.create.mock.calls[0]?.[0]).not.toHaveProperty(
+      "data.organizationId",
+    );
+
+    const tx = {
+      auditLog: {
+        create: vi.fn().mockResolvedValue(auditRecord),
+      },
+    };
+    await recordPublicAudit(
+      {
+        entityType: "submission",
+        entityId: "response-2",
+        action: "submission.received",
+      },
+      tx as never,
+    );
+    expect(mocks.tenantDb).toHaveBeenCalledTimes(1);
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorUserId: null,
+        entityType: "submission",
+        entityId: "response-2",
+        action: "submission.received",
+        changedFields: [],
+        metadata: undefined,
+        requestId: null,
+      },
+    });
+  });
+
   it("lista logs apenas para OWNER/ADMIN com filtros e paginação", async () => {
     mocks.requireAuthenticatedTenantContext.mockReturnValue({
       organizationId: "org-1",
@@ -204,6 +308,7 @@ describe("server/services/audit", () => {
       role: "OWNER",
     });
     db.auditLog.findMany.mockResolvedValueOnce([
+      { actorUserId: null },
       { actorUserId: "user-1" },
       { actorUserId: "user-2" },
     ]);
@@ -222,6 +327,7 @@ describe("server/services/audit", () => {
     expect(exportedNames).toEqual(
       expect.arrayContaining([
         "recordAudit",
+        "recordPublicAudit",
         "listAuditLogs",
         "listAuditActors",
       ]),

@@ -57,6 +57,72 @@ describe("lib/env", () => {
     expect(env.RESEND_API_KEY).toBeUndefined();
   });
 
+  it("aceita storage S3 ausente com região padrão e sem segredos", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      STORAGE_S3_ENDPOINT: "",
+      STORAGE_S3_REGION: "",
+      STORAGE_S3_BUCKET: "",
+      STORAGE_S3_ACCESS_KEY_ID: "",
+      STORAGE_S3_SECRET_ACCESS_KEY: "",
+    });
+
+    const { env } = await import("@/lib/env");
+
+    expect(env.STORAGE_S3_ENDPOINT).toBeUndefined();
+    expect(env.STORAGE_S3_BUCKET).toBeUndefined();
+    expect(env.STORAGE_S3_ACCESS_KEY_ID).toBeUndefined();
+    expect(env.STORAGE_S3_SECRET_ACCESS_KEY).toBeUndefined();
+    expect(env.STORAGE_S3_REGION).toBe("us-east-1");
+  });
+
+  it("aceita configuração S3 completa e rejeita endpoint inválido", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      STORAGE_S3_ENDPOINT: "https://projeto.supabase.co/storage/v1/s3",
+      STORAGE_S3_REGION: "sa-east-1",
+      STORAGE_S3_BUCKET: "jusscale-private",
+      STORAGE_S3_ACCESS_KEY_ID: "AKID",
+      STORAGE_S3_SECRET_ACCESS_KEY: "segredo",
+    });
+
+    const { env } = await import("@/lib/env");
+    expect(env.STORAGE_S3_ENDPOINT).toBe(
+      "https://projeto.supabase.co/storage/v1/s3",
+    );
+    expect(env.STORAGE_S3_REGION).toBe("sa-east-1");
+    expect(env.STORAGE_S3_BUCKET).toBe("jusscale-private");
+
+    vi.resetModules();
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      STORAGE_S3_ENDPOINT: "ftp://storage.exemplo.com",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
+  it("rejeita configuração de storage S3 parcial", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      STORAGE_S3_ENDPOINT: "https://storage.exemplo.com",
+      STORAGE_S3_REGION: "",
+      STORAGE_S3_BUCKET: "",
+      STORAGE_S3_ACCESS_KEY_ID: "",
+      STORAGE_S3_SECRET_ACCESS_KEY: "",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
   it("rejeita URL de banco que não seja PostgreSQL", async () => {
     stubEnv({
       ...validEnv,

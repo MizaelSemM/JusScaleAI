@@ -408,7 +408,9 @@ export const ModelName = {
   Form: 'Form',
   FormVersion: 'FormVersion',
   AuditLog: 'AuditLog',
-  CollectionLink: 'CollectionLink'
+  CollectionLink: 'CollectionLink',
+  FormResponse: 'FormResponse',
+  UploadedFile: 'UploadedFile'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -424,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "organization" | "membership" | "client" | "matter" | "form" | "formVersion" | "auditLog" | "collectionLink"
+    modelProps: "user" | "session" | "account" | "verification" | "organization" | "membership" | "client" | "matter" | "form" | "formVersion" | "auditLog" | "collectionLink" | "formResponse" | "uploadedFile"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1316,6 +1318,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FormResponse: {
+      payload: Prisma.$FormResponsePayload<ExtArgs>
+      fields: Prisma.FormResponseFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FormResponseFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FormResponseFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>
+        }
+        findFirst: {
+          args: Prisma.FormResponseFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FormResponseFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>
+        }
+        findMany: {
+          args: Prisma.FormResponseFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>[]
+        }
+        create: {
+          args: Prisma.FormResponseCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>
+        }
+        createMany: {
+          args: Prisma.FormResponseCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FormResponseCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>[]
+        }
+        delete: {
+          args: Prisma.FormResponseDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>
+        }
+        update: {
+          args: Prisma.FormResponseUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>
+        }
+        deleteMany: {
+          args: Prisma.FormResponseDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FormResponseUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FormResponseUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>[]
+        }
+        upsert: {
+          args: Prisma.FormResponseUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FormResponsePayload>
+        }
+        aggregate: {
+          args: Prisma.FormResponseAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFormResponse>
+        }
+        groupBy: {
+          args: Prisma.FormResponseGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FormResponseGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FormResponseCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FormResponseCountAggregateOutputType> | number
+        }
+      }
+    }
+    UploadedFile: {
+      payload: Prisma.$UploadedFilePayload<ExtArgs>
+      fields: Prisma.UploadedFileFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UploadedFileFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UploadedFileFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>
+        }
+        findFirst: {
+          args: Prisma.UploadedFileFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UploadedFileFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>
+        }
+        findMany: {
+          args: Prisma.UploadedFileFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>[]
+        }
+        create: {
+          args: Prisma.UploadedFileCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>
+        }
+        createMany: {
+          args: Prisma.UploadedFileCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UploadedFileCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>[]
+        }
+        delete: {
+          args: Prisma.UploadedFileDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>
+        }
+        update: {
+          args: Prisma.UploadedFileUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>
+        }
+        deleteMany: {
+          args: Prisma.UploadedFileDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UploadedFileUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UploadedFileUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>[]
+        }
+        upsert: {
+          args: Prisma.UploadedFileUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UploadedFilePayload>
+        }
+        aggregate: {
+          args: Prisma.UploadedFileAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUploadedFile>
+        }
+        groupBy: {
+          args: Prisma.UploadedFileGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UploadedFileGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UploadedFileCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UploadedFileCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1536,6 +1686,39 @@ export const CollectionLinkScalarFieldEnum = {
 export type CollectionLinkScalarFieldEnum = (typeof CollectionLinkScalarFieldEnum)[keyof typeof CollectionLinkScalarFieldEnum]
 
 
+export const FormResponseScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  collectionLinkId: 'collectionLinkId',
+  matterId: 'matterId',
+  formVersionId: 'formVersionId',
+  answers: 'answers',
+  submittedAt: 'submittedAt',
+  submissionKeyHash: 'submissionKeyHash'
+} as const
+
+export type FormResponseScalarFieldEnum = (typeof FormResponseScalarFieldEnum)[keyof typeof FormResponseScalarFieldEnum]
+
+
+export const UploadedFileScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  collectionLinkId: 'collectionLinkId',
+  responseId: 'responseId',
+  fieldId: 'fieldId',
+  storageKey: 'storageKey',
+  originalName: 'originalName',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  status: 'status',
+  scanStatus: 'scanStatus',
+  createdAt: 'createdAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type UploadedFileScalarFieldEnum = (typeof UploadedFileScalarFieldEnum)[keyof typeof UploadedFileScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1724,6 +1907,34 @@ export type ListEnumCollectionLinkStatusFieldRefInput<$PrismaModel> = FieldRefIn
 
 
 /**
+ * Reference to a field of type 'UploadedFileStatus'
+ */
+export type EnumUploadedFileStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UploadedFileStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'UploadedFileStatus[]'
+ */
+export type ListEnumUploadedFileStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UploadedFileStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'UploadedFileScanStatus'
+ */
+export type EnumUploadedFileScanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UploadedFileScanStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'UploadedFileScanStatus[]'
+ */
+export type ListEnumUploadedFileScanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UploadedFileScanStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1899,6 +2110,8 @@ export type GlobalOmitConfig = {
   formVersion?: Prisma.FormVersionOmit
   auditLog?: Prisma.AuditLogOmit
   collectionLink?: Prisma.CollectionLinkOmit
+  formResponse?: Prisma.FormResponseOmit
+  uploadedFile?: Prisma.UploadedFileOmit
 }
 
 /* Types for Logging */

@@ -149,20 +149,21 @@ model Client {
 }
 
 model Matter {
-  id             String       @id @default(cuid())
-  organizationId String       @map("organization_id")
-  clientId       String       @map("client_id")
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  clientId       String          @map("client_id")
   title          String
   description    String?
   area           String?
-  status         MatterStatus @default(ABERTO)
-  openedAt       DateTime     @default(now()) @map("opened_at")
-  closedAt       DateTime?    @map("closed_at")
-  archivedAt     DateTime?    @map("archived_at")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
+  status         MatterStatus    @default(ABERTO)
+  openedAt       DateTime        @default(now()) @map("opened_at")
+  closedAt       DateTime?       @map("closed_at")
+  archivedAt     DateTime?       @map("archived_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
   client         Client          @relation(fields: [clientId, organizationId], references: [id, organizationId], onDelete: Restrict)
   collectionLinks CollectionLink[]
+  formResponses  FormResponse[]
 
   @@unique([id, organizationId])
   @@index([organizationId, clientId])
@@ -200,6 +201,7 @@ model FormVersion {
   createdAt         DateTime @default(now()) @map("created_at")
   form              Form            @relation(fields: [formId, organizationId], references: [id, organizationId], onDelete: Restrict)
   collectionLinks   CollectionLink[]
+  formResponses     FormResponse[]
 
   @@unique([id, organizationId])
   @@unique([formId, version])
@@ -210,7 +212,7 @@ model FormVersion {
 model AuditLog {
   id             String   @id @default(cuid())
   organizationId String   @map("organization_id")
-  actorUserId    String   @map("actor_user_id")
+  actorUserId    String?  @map("actor_user_id")
   entityType     String   @map("entity_type")
   entityId       String   @map("entity_id")
   action         String
@@ -249,9 +251,70 @@ model CollectionLink {
   updatedAt       DateTime              @updatedAt @map("updated_at")
   matter          Matter                @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
   formVersion     FormVersion           @relation(fields: [formVersionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  formResponse    FormResponse?
+  uploadedFiles   UploadedFile[]
 
   @@unique([id, organizationId])
   @@index([organizationId, matterId])
   @@index([organizationId, expiresAt])
   @@map("collection_links")
+}
+
+enum UploadedFileStatus {
+  PENDENTE
+  CONFIRMADO
+
+  @@map("uploaded_file_status")
+}
+
+enum UploadedFileScanStatus {
+  NAO_VERIFICADO
+  LIMPO
+  INFECTADO
+
+  @@map("uploaded_file_scan_status")
+}
+
+model FormResponse {
+  id                 String         @id @default(cuid())
+  organizationId     String         @map("organization_id")
+  collectionLinkId   String         @unique @map("collection_link_id")
+  matterId           String         @map("matter_id")
+  formVersionId      String         @map("form_version_id")
+  answers            Json
+  submittedAt        DateTime       @default(now()) @map("submitted_at")
+  submissionKeyHash  String         @unique @map("submission_key_hash")
+  collectionLink     CollectionLink @relation(fields: [collectionLinkId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  matter             Matter         @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  formVersion        FormVersion    @relation(fields: [formVersionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  uploadedFiles      UploadedFile[]
+
+  @@unique([id, organizationId])
+  @@unique([collectionLinkId, organizationId])
+  @@index([organizationId, matterId])
+  @@map("form_responses")
+}
+
+model UploadedFile {
+  id               String                 @id @default(cuid())
+  organizationId   String                 @map("organization_id")
+  collectionLinkId String                 @map("collection_link_id")
+  responseId       String?                @map("response_id")
+  fieldId          String                 @map("field_id")
+  storageKey       String                 @unique @map("storage_key")
+  originalName     String                 @map("original_name")
+  mimeType         String                 @map("mime_type")
+  sizeBytes        Int                    @map("size_bytes")
+  status           UploadedFileStatus     @default(PENDENTE)
+  scanStatus       UploadedFileScanStatus @default(NAO_VERIFICADO) @map("scan_status")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  confirmedAt      DateTime?              @map("confirmed_at")
+  collectionLink   CollectionLink         @relation(fields: [collectionLinkId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  response         FormResponse?          @relation(fields: [responseId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, collectionLinkId])
+  @@index([organizationId, responseId])
+  @@index([organizationId, fieldId])
+  @@map("uploaded_files")
 }

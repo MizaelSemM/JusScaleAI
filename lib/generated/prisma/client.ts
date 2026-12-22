@@ -101,3 +101,13 @@ export type AuditLog = Prisma.AuditLogModel
  * 
  */
 export type CollectionLink = Prisma.CollectionLinkModel
+/**
+ * Model FormResponse
+ * 
+ */
+export type FormResponse = Prisma.FormResponseModel
+/**
+ * Model UploadedFile
+ * 
+ */
+export type UploadedFile = Prisma.UploadedFileModel

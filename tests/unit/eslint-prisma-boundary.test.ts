@@ -65,8 +65,11 @@ describe("P-12 — fronteira de importação de prismaBase no ESLint", () => {
 
     for (const other of [
       "server/services/collection-links.ts",
-      "server/services/public-answers.ts",
+      "server/services/public-submissions.ts",
+      "server/services/responses.ts",
       "app/c/[token]/page.tsx",
+      "app/c/[token]/actions.ts",
+      "app/api/arquivos/[fileId]/route.ts",
     ]) {
       const messages = await prismaBoundaryMessages(other, prismaImportSample);
       expect(messages, other).toHaveLength(1);

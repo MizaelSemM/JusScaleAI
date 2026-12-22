@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { resolvePublicLink } from "@/server/services/public-links";
-import { PublicFormPreview } from "./public-form-preview";
+import { PublicForm } from "./public-form";
 import LinkUnavailable from "./unavailable";
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ async function PublicCollectionContent({
         <p className="text-sm text-muted-foreground">{view.organizationName}</p>
         <h1 className="text-2xl font-semibold tracking-tight">{view.title}</h1>
       </header>
-      <PublicFormPreview view={view} />
+      <PublicForm token={token} view={view} />
     </main>
   );
 }

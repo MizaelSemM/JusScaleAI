@@ -144,3 +144,42 @@ export class CollectionLinkRevokedError extends DomainError {
     super("Link de coleta revogado.", "COLLECTION_LINK_REVOKED");
   }
 }
+
+export class PublicSubmissionUnavailableError extends DomainError {
+  constructor() {
+    super(
+      "Este link de coleta não está mais disponível. Solicite um novo link ao escritório responsável.",
+      "COLLECTION_UNAVAILABLE",
+    );
+  }
+}
+
+export class InvalidSubmissionError extends DomainError {
+  constructor() {
+    super(
+      "Não foi possível validar o envio. Verifique os dados e tente novamente.",
+      "INVALID_SUBMISSION",
+    );
+  }
+}
+
+export class UploadFailedError extends DomainError {
+  constructor() {
+    super(
+      "Não foi possível iniciar o envio do arquivo. Tente novamente.",
+      "UPLOAD_FAILED",
+    );
+  }
+}
+
+export class FileNotFoundError extends DomainError {
+  constructor() {
+    super("Arquivo não encontrado.", "FILE_NOT_FOUND");
+  }
+}
+
+export class FileUnavailableError extends DomainError {
+  constructor() {
+    super("Arquivo indisponível para download.", "FILE_UNAVAILABLE");
+  }
+}
