@@ -111,6 +111,39 @@ describe("MemoryFileStorage (adapter de teste)", () => {
 });
 
 describe("lib/storage/s3 — SigV4 nativo sem SDK", () => {
+  it("reproduz vetor de teste SigV4 conhecido (canonical request 03e940...)", () => {
+    const url = buildSignedRequestUrl({
+      config: {
+        endpoint: "https://s3.example.com",
+        region: "us-east-1",
+        bucket: "examplebucket",
+        accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      },
+      method: "GET",
+      storageKey: "org-1/relatorio final.pdf",
+      expiresInSeconds: 60,
+      query: {
+        "response-content-disposition": 'attachment; filename="relatorio.pdf"',
+      },
+      now: new Date("2026-12-21T12:00:00.000Z"),
+    });
+
+    // Vetor calculado de forma independente a partir da especificação AWS4
+    // (canonical request SHA-256:
+    // 03e940461cca7dae35ff907a892c5e63ac1d4e2bade3df69b667cb0d090c2e73).
+    expect(url).toBe(
+      "https://s3.example.com/examplebucket/org-1/relatorio%20final.pdf" +
+        "?X-Amz-Algorithm=AWS4-HMAC-SHA256" +
+        "&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20261221%2Fus-east-1%2Fs3%2Faws4_request" +
+        "&X-Amz-Date=20261221T120000Z" +
+        "&X-Amz-Expires=60" +
+        "&X-Amz-SignedHeaders=host" +
+        "&response-content-disposition=attachment%3B%20filename%3D%22relatorio.pdf%22" +
+        "&X-Amz-Signature=ed8d7840164c860e76a602a05c18fce638c1561f4003bcdbccf6b26cb91fad39",
+    );
+  });
+
   it("gera URL assinada determinística e com escopo correto", () => {
     const fixedNow = new Date("2026-12-21T12:00:00.000Z");
     const input = {
