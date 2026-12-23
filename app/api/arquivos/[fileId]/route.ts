@@ -16,8 +16,12 @@ function errorResponse(message: string, status: number): Response {
 /**
  * Download autenticado. A sessão/organização é validada pelo withSession()
  * antes de gerar a URL assinada de <= 60s (auditada em getFileDownloadUrl).
- * A resposta sempre sai como attachment + nosniff + CSP restritiva, sem expor
- * a URL do bucket; erros também recebem os cabeçalhos de segurança.
+ * Responde com redirect 302 direto ao storage para não fazer proxy de
+ * arquivos grandes pela função serverless (limites de duração/streaming da
+ * Vercel); a URL assinada já leva `response-content-disposition=attachment`
+ * e o redirect/erros recebem attachment + nosniff + CSP restritiva,
+ * Referrer-Policy e cache privado. Erros de domínio são mapeados sem expor
+ * detalhes internos.
  */
 export async function GET(
   request: NextRequest,
@@ -30,27 +34,13 @@ export async function GET(
     return await withSession(
       async () => {
         const download = await getFileDownloadUrl({ fileId });
-        const upstream = await fetch(download.url, {
-          method: "GET",
-          cache: "no-store",
-        });
-
-        if (!upstream.ok || !upstream.body) {
-          return errorResponse("Arquivo indisponível para download.", 404);
-        }
-
         const headers = new Headers({
-          "Content-Type": download.mimeType,
+          Location: download.url,
           "Content-Disposition": buildContentDisposition(download.fileName),
         });
         applyDownloadSecurityHeaders(headers);
-        const contentLength = upstream.headers.get("content-length");
 
-        if (contentLength) {
-          headers.set("Content-Length", contentLength);
-        }
-
-        return new Response(upstream.body, { status: 200, headers });
+        return new Response(null, { status: 302, headers });
       },
       { organizationId },
     );

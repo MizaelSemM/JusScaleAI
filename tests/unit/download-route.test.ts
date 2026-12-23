@@ -49,15 +49,6 @@ beforeEach(() => {
     mimeType: "application/pdf",
     scanStatus: "NAO_VERIFICADO",
   });
-  fetchMock.mockResolvedValue(
-    new Response("conteudo-do-arquivo", {
-      status: 200,
-      headers: {
-        "content-type": "application/pdf",
-        "content-length": "20",
-      },
-    }),
-  );
 });
 
 afterEach(() => {
@@ -71,26 +62,24 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
       contextFor("file-1"),
     );
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(302);
     expect(mocks.withSession).toHaveBeenCalledWith(expect.any(Function), {
       organizationId: "org-1",
     });
     expect(mocks.getFileDownloadUrl).toHaveBeenCalledWith({ fileId: "file-1" });
   });
 
-  it("faz proxy da URL assinada e responde como attachment + nosniff + no-store", async () => {
+  it("redireciona 302 para URL assinada com attachment + nosniff + no-store sem proxy", async () => {
     const response = await GET(
       requestFor("file-1", "org-1"),
       contextFor("file-1"),
     );
 
-    expect(fetchMock).toHaveBeenCalledWith(
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
       "https://storage.exemplo.com/objeto?assinatura=abc",
-      { method: "GET", cache: "no-store" },
     );
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toBe("application/pdf");
-    expect(response.headers.get("content-length")).toBe("20");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("cache-control")).toBe(
       "private, no-store, max-age=0",
@@ -105,7 +94,7 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
     expect(disposition).toContain("attachment;");
     expect(disposition).toContain("filename*=UTF-8''");
     expect(disposition).not.toContain("inline");
-    expect(await response.text()).toBe("conteudo-do-arquivo");
+    expect(await response.text()).toBe("");
   });
 
   it("mapeia erros de domínio para status seguros sem vazar detalhes", async () => {
@@ -122,6 +111,8 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
     expect(forbidden.headers.get("content-security-policy")).toBe(
       "default-src 'none'; frame-ancestors 'none'; sandbox",
     );
+    expect(forbidden.headers.get("location")).toBeNull();
+    expect(forbidden.headers.get("content-disposition")).toBeNull();
 
     mocks.withSession.mockImplementationOnce(async (handler: () => unknown) =>
       handler(),
@@ -138,22 +129,15 @@ describe("GET /api/arquivos/[fileId] — download autenticado", () => {
     expect(unavailable.status).toBe(503);
   });
 
-  it("retorna 404 quando o storage não entrega o objeto e 500 genérico em falha inesperada", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response("nao encontrado", { status: 404 }),
-    );
-    const notFound = await GET(requestFor("file-1"), contextFor("file-1"));
-    expect(notFound.status).toBe(404);
-    expect(notFound.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(notFound.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(notFound.headers.get("content-disposition")).toBeNull();
-    expect(await notFound.text()).toBe("Arquivo indisponível para download.");
-
+  it("retorna 500 genérico em falha inesperada sem vazar detalhes", async () => {
     mocks.getFileDownloadUrl.mockRejectedValueOnce(
       new Error("detalhe interno sigiloso"),
     );
     const failed = await GET(requestFor("file-1"), contextFor("file-1"));
     expect(failed.status).toBe(500);
+    expect(failed.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(failed.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(failed.headers.get("location")).toBeNull();
     const body = await failed.text();
     expect(body).toBe("Não foi possível baixar o arquivo.");
     expect(body).not.toContain("sigiloso");
