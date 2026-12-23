@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { env } from "@/lib/env";
+import { buildContentDisposition } from "@/lib/storage/file-policy";
 import {
   DOWNLOAD_URL_MAX_TTL_SECONDS,
   UPLOAD_URL_TTL_SECONDS,
@@ -50,28 +51,47 @@ function signE2eStorageToken(input: {
   method: string;
   storageKey: string;
   expiresAtSeconds: number;
+  disposition: string;
   secret: string;
 }): string {
   return createHmac("sha256", input.secret)
-    .update(`${input.method}:${input.storageKey}:${input.expiresAtSeconds}`)
+    .update(
+      `${input.method}:${input.storageKey}:${input.expiresAtSeconds}:${input.disposition}`,
+    )
     .digest("hex");
+}
+
+function isValidSignedDisposition(disposition: string): boolean {
+  return (
+    disposition.length > 0 &&
+    disposition.length <= 512 &&
+    disposition.startsWith("attachment;") &&
+    !/[\r\n]/.test(disposition)
+  );
 }
 
 /**
  * Valida assinatura/token de URL local de E2E. Usado apenas pela rota
- * /api/e2e-storage; nunca fica disponível em produção.
+ * /api/e2e-storage; nunca fica disponível em produção. O download assina
+ * também o `Content-Disposition` para impedir que a query seja adulterada.
  */
 export function verifyE2eStorageToken(input: {
   method: string;
   storageKey: string;
   expiresAtSeconds: number;
+  disposition?: string | null;
   signature: string;
   now?: Date;
 }): boolean {
+  const disposition = input.disposition ?? "";
+
   if (
     !isValidStorageKey(input.storageKey) ||
     !Number.isFinite(input.expiresAtSeconds) ||
-    !/^[0-9a-f]{64}$/i.test(input.signature)
+    !/^[0-9a-f]{64}$/i.test(input.signature) ||
+    (disposition.length > 0 && !isValidSignedDisposition(disposition)) ||
+    (input.method === "GET" && !isValidSignedDisposition(disposition)) ||
+    (input.method === "PUT" && disposition.length > 0)
   ) {
     return false;
   }
@@ -85,6 +105,7 @@ export function verifyE2eStorageToken(input: {
     method: input.method,
     storageKey: input.storageKey,
     expiresAtSeconds: input.expiresAtSeconds,
+    disposition,
     secret: env.BETTER_AUTH_SECRET,
   });
   const expectedBuffer = Buffer.from(expected, "hex");
@@ -130,6 +151,7 @@ export class E2eLocalFileStorage implements FileStorage {
     method: "PUT" | "GET",
     storageKey: string,
     expiresInSeconds: number,
+    disposition = "",
   ): { url: string; expiresAt: Date } {
     const now = new Date();
     const expiresAtSeconds =
@@ -138,13 +160,19 @@ export class E2eLocalFileStorage implements FileStorage {
       method,
       storageKey,
       expiresAtSeconds,
+      disposition,
       secret: env.BETTER_AUTH_SECRET,
     });
     const encodedKey = encodeE2eStorageKey(storageKey);
-    const query = `exp=${expiresAtSeconds}&sig=${signature}`;
+    const query = new URLSearchParams();
+    query.set("exp", String(expiresAtSeconds));
+    if (disposition) {
+      query.set("disposition", disposition);
+    }
+    query.set("sig", signature);
 
     return {
-      url: `${this.baseUrl}/api/e2e-storage/${encodedKey}?${query}`,
+      url: `${this.baseUrl}/api/e2e-storage/${encodedKey}?${query.toString()}`,
       expiresAt: new Date(expiresAtSeconds * 1000),
     };
   }
@@ -222,6 +250,7 @@ export class E2eLocalFileStorage implements FileStorage {
       "GET",
       input.storageKey,
       expiresInSeconds,
+      buildContentDisposition(input.fileName ?? "arquivo"),
     );
 
     return {

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
+import { applyDownloadSecurityHeaders } from "@/lib/security-headers";
 import {
   E2eLocalFileStorage,
   isE2eLocalStorageEnabled,
@@ -9,6 +10,35 @@ import { UPLOAD_MAX_FILE_SIZE_BYTES } from "@/lib/storage/types";
 
 function notFound() {
   return new NextResponse("Not found", { status: 404 });
+}
+
+function downloadNotFound(message: string | null) {
+  const headers = new Headers();
+  applyDownloadSecurityHeaders(headers);
+  if (message) {
+    headers.set("Content-Type", "text/plain; charset=utf-8");
+  }
+  return new NextResponse(message, { status: 404, headers });
+}
+
+function downloadHeaders(input: {
+  contentType?: string | null;
+  contentLength?: string | null;
+  disposition: string | null;
+}): Headers {
+  const headers = new Headers();
+  if (input.contentType) {
+    headers.set("Content-Type", input.contentType);
+  }
+  if (input.contentLength) {
+    headers.set("Content-Length", input.contentLength);
+  }
+  headers.set(
+    "Content-Disposition",
+    input.disposition ?? 'attachment; filename="arquivo"',
+  );
+  applyDownloadSecurityHeaders(headers);
+  return headers;
 }
 
 function storageForRequest(): E2eLocalFileStorage | null {
@@ -45,16 +75,23 @@ function authorize(
   request: NextRequest,
   method: "GET" | "PUT",
   storageKey: string,
-): boolean {
+): { valid: boolean; disposition: string | null } {
   const expiresAtSeconds = Number(request.nextUrl.searchParams.get("exp"));
   const signature = request.nextUrl.searchParams.get("sig") ?? "";
+  const disposition = request.nextUrl.searchParams.get("disposition");
 
-  return verifyE2eStorageToken({
+  const valid = verifyE2eStorageToken({
     method,
     storageKey,
     expiresAtSeconds,
+    disposition,
     signature,
   });
+
+  return {
+    valid,
+    disposition: valid && disposition ? disposition : null,
+  };
 }
 
 export async function PUT(
@@ -63,7 +100,7 @@ export async function PUT(
 ) {
   const storage = storageForRequest();
   const storageKey = await resolveKey(context);
-  if (!storage || !storageKey || !authorize(request, "PUT", storageKey)) {
+  if (!storage || !storageKey || !authorize(request, "PUT", storageKey).valid) {
     return notFound();
   }
 
@@ -98,23 +135,25 @@ export async function GET(
 ) {
   const storage = storageForRequest();
   const storageKey = await resolveKey(context);
-  if (!storage || !storageKey || !authorize(request, "GET", storageKey)) {
-    return notFound();
+  const auth =
+    storage && storageKey ? authorize(request, "GET", storageKey) : null;
+  if (!storage || !storageKey || !auth?.valid) {
+    return downloadNotFound("Not found");
   }
 
   const info = await storage.head(storageKey);
   const bytes = await storage.read(storageKey);
   if (!info || !bytes) {
-    return notFound();
+    return downloadNotFound("Not found");
   }
 
   return new NextResponse(Buffer.from(bytes), {
     status: 200,
-    headers: {
-      "Content-Type": info.contentType ?? "application/octet-stream",
-      "Content-Length": String(bytes.byteLength),
-      "Cache-Control": "no-store",
-    },
+    headers: downloadHeaders({
+      contentType: info.contentType ?? "application/octet-stream",
+      contentLength: String(bytes.byteLength),
+      disposition: auth.disposition,
+    }),
   });
 }
 
@@ -124,22 +163,23 @@ export async function HEAD(
 ) {
   const storage = storageForRequest();
   const storageKey = await resolveKey(context);
-  if (!storage || !storageKey || !authorize(request, "GET", storageKey)) {
-    return new NextResponse(null, { status: 404 });
+  const auth =
+    storage && storageKey ? authorize(request, "GET", storageKey) : null;
+  if (!storage || !storageKey || !auth?.valid) {
+    return downloadNotFound(null);
   }
 
   const info = await storage.head(storageKey);
   if (!info) {
-    return new NextResponse(null, { status: 404 });
+    return downloadNotFound(null);
   }
 
-  const headers = new Headers({
-    "Content-Length": String(info.sizeBytes),
-    "Cache-Control": "no-store",
+  return new NextResponse(null, {
+    status: 200,
+    headers: downloadHeaders({
+      contentType: info.contentType,
+      contentLength: String(info.sizeBytes),
+      disposition: auth.disposition,
+    }),
   });
-  if (info.contentType) {
-    headers.set("Content-Type", info.contentType);
-  }
-
-  return new NextResponse(null, { status: 200, headers });
 }

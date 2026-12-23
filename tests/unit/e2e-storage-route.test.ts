@@ -32,6 +32,7 @@ async function signedUrl(
   method: "PUT" | "GET",
   storageKey: string,
   contentType = "application/pdf",
+  fileName = "arquivo-e2e.pdf",
 ): Promise<{ url: string; headers: Record<string, string> }> {
   const storage = new e2eStorage.E2eLocalFileStorage({
     dir: tempDir,
@@ -50,6 +51,7 @@ async function signedUrl(
   const download = await storage.getDownloadUrl({
     storageKey,
     expiresInSeconds: 120,
+    fileName,
   });
   return { url: download.url, headers: {} };
 }
@@ -87,14 +89,37 @@ describe("rota /api/e2e-storage (somente E2E local)", () => {
     );
     expect(putResponse.status).toBe(200);
 
-    const get = await signedUrl("GET", "org-1/file-1");
+    const get = await signedUrl(
+      "GET",
+      "org-1/file-1",
+      "application/pdf",
+      'Relatório "final".pdf',
+    );
     const getResponse = await route.GET(
       new NextRequest(get.url, { method: "GET" }),
       contextFor(["org-1", "file-1"]),
     );
     expect(getResponse.status).toBe(200);
     expect(getResponse.headers.get("Content-Type")).toBe("application/pdf");
-    expect(getResponse.headers.get("Cache-Control")).toBe("no-store");
+    expect(getResponse.headers.get("Cache-Control")).toBe(
+      "private, no-store, max-age=0",
+    );
+    expect(getResponse.headers.get("Content-Disposition")).toContain(
+      "attachment;",
+    );
+    expect(getResponse.headers.get("Content-Disposition")).toContain(
+      "filename*=UTF-8''",
+    );
+    expect(getResponse.headers.get("Content-Disposition")).not.toContain(
+      "inline",
+    );
+    expect(getResponse.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(getResponse.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(getResponse.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(getResponse.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(getResponse.headers.get("Content-Security-Policy")).toBe(
+      "default-src 'none'; frame-ancestors 'none'; sandbox",
+    );
     expect(new Uint8Array(await getResponse.arrayBuffer())).toEqual(bytes);
 
     const headResponse = await route.HEAD(
@@ -106,7 +131,30 @@ describe("rota /api/e2e-storage (somente E2E local)", () => {
       String(bytes.byteLength),
     );
     expect(headResponse.headers.get("Content-Type")).toBe("application/pdf");
+    expect(headResponse.headers.get("Content-Disposition")).toContain(
+      "attachment;",
+    );
+    expect(headResponse.headers.get("Cache-Control")).toBe(
+      "private, no-store, max-age=0",
+    );
+    expect(headResponse.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(await headResponse.arrayBuffer()).toHaveProperty("byteLength", 0);
+
+    // Disposição adulterada na URL assinada é rejeitada com 404 genérico.
+    const tamperedDisposition = new URL(get.url);
+    tamperedDisposition.searchParams.set(
+      "disposition",
+      'inline; filename="malicioso.html"',
+    );
+    const tamperedGet = await route.GET(
+      new NextRequest(tamperedDisposition, { method: "GET" }),
+      contextFor(["org-1", "file-1"]),
+    );
+    expect(tamperedGet.status).toBe(404);
+    expect(tamperedGet.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(tamperedGet.headers.get("Content-Security-Policy")).toContain(
+      "sandbox",
+    );
   });
 
   it("rejeita método, chave, assinatura e expiração inválidos com 404 genérico", async () => {

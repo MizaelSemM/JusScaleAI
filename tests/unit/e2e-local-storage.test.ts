@@ -160,12 +160,59 @@ describe("lib/storage/e2e-local", () => {
     const download = await storage.getDownloadUrl({
       storageKey: "org-1/file-1",
       expiresInSeconds: 999,
+      fileName: 'Relatório "final".pdf',
     });
     expect(download.method).toBe("GET");
     expect(download.url).toContain("/api/e2e-storage/org-1/file-1?exp=");
     expect(download.expiresAt.getTime()).toBeLessThanOrEqual(
       Date.now() + 61_000,
     );
+
+    const downloadUrl = new URL(download.url);
+    const downloadExp = Number(downloadUrl.searchParams.get("exp"));
+    const downloadSig = downloadUrl.searchParams.get("sig") ?? "";
+    const disposition = downloadUrl.searchParams.get("disposition") ?? "";
+    expect(disposition).toContain("attachment;");
+    expect(disposition).toContain("filename*=UTF-8''");
+    expect(disposition).not.toContain("inline");
+
+    expect(
+      verifyE2eStorageToken({
+        method: "GET",
+        storageKey: "org-1/file-1",
+        expiresAtSeconds: downloadExp,
+        disposition,
+        signature: downloadSig,
+      }),
+    ).toBe(true);
+
+    // Disposição adulterada ou ausente invalida a assinatura do download.
+    expect(
+      verifyE2eStorageToken({
+        method: "GET",
+        storageKey: "org-1/file-1",
+        expiresAtSeconds: downloadExp,
+        disposition: "inline",
+        signature: downloadSig,
+      }),
+    ).toBe(false);
+    expect(
+      verifyE2eStorageToken({
+        method: "GET",
+        storageKey: "org-1/file-1",
+        expiresAtSeconds: downloadExp,
+        signature: downloadSig,
+      }),
+    ).toBe(false);
+    expect(
+      verifyE2eStorageToken({
+        method: "GET",
+        storageKey: "org-1/file-1",
+        expiresAtSeconds: downloadExp,
+        disposition,
+        signature: "0".repeat(64),
+      }),
+    ).toBe(false);
 
     await storage.delete("org-1/file-1");
     expect(await storage.head("org-1/file-1")).toBeNull();
