@@ -440,6 +440,44 @@ export async function findExpiredPendingUploads(cutoff: Date): Promise<
 }
 
 /**
+ * Operação de sistema para uploads CONFIRMADOS órfãos: arquivos sem resposta
+ * vinculada (`responseId` nulo) cujo link já está indisponível (expirado,
+ * revogado ou já respondido). Links ativos ainda podem receber submissão, por
+ * isso seus arquivos confirmados não são expurgados. Mantido em public-links.ts
+ * pelo mesmo motivo de P-12 (varredura entre organizações).
+ */
+export async function findOrphanConfirmedUploads(now: Date): Promise<
+  Array<{
+    id: string;
+    organizationId: string;
+    storageKey: string;
+  }>
+> {
+  return prismaBase.uploadedFile.findMany({
+    where: {
+      status: "CONFIRMADO",
+      responseId: null,
+      collectionLink: {
+        is: {
+          OR: [
+            { status: { not: "ATIVO" } },
+            { revokedAt: { not: null } },
+            { expiresAt: { lte: now } },
+            { formResponse: { isNot: null } },
+          ],
+        },
+      },
+    },
+    select: {
+      id: true,
+      organizationId: true,
+      storageKey: true,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/**
  * Expurgo explícito de janelas antigas de rate limit (cron/script/testes).
  * Oportunisticamente também ocorre no primeiro hit de cada janela nova.
  */

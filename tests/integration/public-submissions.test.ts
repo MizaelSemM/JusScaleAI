@@ -1164,4 +1164,79 @@ describe("Coleta pública — respostas e uploads com Postgres real", () => {
       }),
     ).toBeNull();
   });
+
+  it("expurgo remove uploads CONFIRMADOS órfãos de links expirados, revogados e já respondidos", async () => {
+    let expiredSetup: Awaited<ReturnType<typeof setupLink>>;
+    let revokedSetup: Awaited<ReturnType<typeof setupLink>>;
+    let submittedSetup: Awaited<ReturnType<typeof setupLink>>;
+    await runWithTenant(contextOwnerA, async () => {
+      expiredSetup = await setupLink(contextOwnerA);
+      revokedSetup = await setupLink(contextOwnerA);
+      submittedSetup = await setupLink(contextOwnerA);
+    });
+
+    const expiredFile = await uploadAndConfirm(expiredSetup!.token, {
+      fieldId: "documentos",
+      fileName: "expirado.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+    });
+    await prismaBase.collectionLink.update({
+      where: { id: expiredSetup!.linkId },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    const revokedFile = await uploadAndConfirm(revokedSetup!.token, {
+      fieldId: "documentos",
+      fileName: "revogado.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+    });
+    await runWithTenant(contextOwnerA, async () => {
+      await revokeCollectionLink({ linkId: revokedSetup!.linkId });
+    });
+
+    const linkedFile = await uploadAndConfirm(submittedSetup!.token, {
+      fieldId: "documentos",
+      fileName: "vinculado.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+    });
+    const orphanFile = await uploadAndConfirm(submittedSetup!.token, {
+      fieldId: "extras",
+      fileName: "orfao.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+    });
+    await submitResponse(submittedSetup!.token, {
+      submissionKey: submittedSetup!.submissionKey,
+      answers: {
+        nome: "Cliente",
+        documentos: [linkedFile.fileId],
+      },
+    });
+
+    const result = await purgeExpiredPendingUploads();
+
+    expect(result.failed).toBe(0);
+
+    for (const removed of [
+      expiredFile.fileId,
+      revokedFile.fileId,
+      orphanFile.fileId,
+    ]) {
+      expect(
+        await prismaBase.uploadedFile.findUnique({ where: { id: removed } }),
+      ).toBeNull();
+      expect(storage().getObject(`${orgAId}/${removed}`)).toBeUndefined();
+    }
+
+    // Arquivo referenciado na resposta continua vinculado e disponível.
+    expect(
+      await prismaBase.uploadedFile.findUnique({
+        where: { id: linkedFile.fileId },
+      }),
+    ).not.toBeNull();
+    expect(storage().getObject(`${orgAId}/${linkedFile.fileId}`)).toBeDefined();
+  });
 });

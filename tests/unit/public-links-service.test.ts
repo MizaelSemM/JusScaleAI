@@ -49,6 +49,7 @@ import {
   consumePublicActionRateLimit,
   consumePublicPageRateLimit,
   findExpiredPendingUploads,
+  findOrphanConfirmedUploads,
   PUBLIC_FORM_TITLE,
   purgeExpiredRateLimitCounters,
   resolvePublicLink,
@@ -376,6 +377,34 @@ describe("server/services/public-links", () => {
     ]);
     expect(mocks.prismaBase.uploadedFile.findMany).toHaveBeenCalledWith({
       where: { status: "PENDENTE", createdAt: { lt: cutoff } },
+      select: { id: true, organizationId: true, storageKey: true },
+      orderBy: { createdAt: "asc" },
+    });
+  });
+
+  it("busca uploads CONFIRMADOS órfãos de links indisponíveis para expurgo", async () => {
+    mocks.prismaBase.uploadedFile.findMany.mockResolvedValueOnce([
+      { id: "file-2", organizationId: "org-1", storageKey: "org-1/file-2" },
+    ]);
+
+    await expect(findOrphanConfirmedUploads(now)).resolves.toEqual([
+      { id: "file-2", organizationId: "org-1", storageKey: "org-1/file-2" },
+    ]);
+    expect(mocks.prismaBase.uploadedFile.findMany).toHaveBeenCalledWith({
+      where: {
+        status: "CONFIRMADO",
+        responseId: null,
+        collectionLink: {
+          is: {
+            OR: [
+              { status: { not: "ATIVO" } },
+              { revokedAt: { not: null } },
+              { expiresAt: { lte: now } },
+              { formResponse: { isNot: null } },
+            ],
+          },
+        },
+      },
       select: { id: true, organizationId: true, storageKey: true },
       orderBy: { createdAt: "asc" },
     });

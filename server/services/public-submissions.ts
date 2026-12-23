@@ -36,6 +36,7 @@ import { recordPublicAudit } from "@/server/services/audit";
 import {
   consumePublicActionRateLimit,
   findExpiredPendingUploads,
+  findOrphanConfirmedUploads,
   withResolvedPublicLink,
 } from "@/server/services/public-links";
 
@@ -577,10 +578,14 @@ export async function submitResponse(
 }
 
 /**
- * Expurgo de uploads PENDENTES com mais de N horas (padrão 24h). Chamável por
- * cron/script; não agenda nada. Remove primeiro o registro condicional
- * (PENDENTE + antigo) e só então o objeto no storage, para nunca apagar um
- * arquivo que tenha sido confirmado concorrentemente.
+ * Expurgo de uploads:
+ * - `PENDENTE` com mais de N horas (padrão 24h);
+ * - `CONFIRMADO` órfãos (`responseId` nulo) de links indisponíveis (expirado,
+ *   revogado ou já respondido), sem prazo de idade adicional.
+ *
+ * Chamável por cron/script; não agenda nada. Remove primeiro o registro
+ * condicional e só então o objeto no storage, para nunca apagar um arquivo
+ * confirmado/vinculado concorrentemente.
  */
 export async function purgeExpiredPendingUploads(
   input: unknown = {},
@@ -592,20 +597,31 @@ export async function purgeExpiredPendingUploads(
   const now = parsed.success && parsed.data.now ? parsed.data.now : new Date();
   const cutoff = new Date(now.getTime() - olderThanHours * 60 * 60 * 1000);
 
-  const candidates = await findExpiredPendingUploads(cutoff);
+  const [pendingCandidates, orphanConfirmedCandidates] = await Promise.all([
+    findExpiredPendingUploads(cutoff),
+    findOrphanConfirmedUploads(now),
+  ]);
   const storage = getFileStorage();
   let deleted = 0;
   let failed = 0;
 
-  for (const candidate of candidates) {
+  async function deleteCandidate(
+    candidate: { id: string; organizationId: string; storageKey: string },
+    where: {
+      status: "PENDENTE" | "CONFIRMADO";
+      createdAt?: { lt: Date };
+      responseId?: null;
+    },
+  ): Promise<void> {
     const removed = await runWithPublicTenant(
       candidate.organizationId,
       async () => {
         const result = await tenantDb().uploadedFile.deleteMany({
           where: {
             id: candidate.id,
-            status: "PENDENTE",
-            createdAt: { lt: cutoff },
+            status: where.status,
+            ...(where.createdAt ? { createdAt: where.createdAt } : {}),
+            ...(where.responseId === null ? { responseId: null } : {}),
           },
         });
         return result.count;
@@ -613,7 +629,7 @@ export async function purgeExpiredPendingUploads(
     );
 
     if (removed === 0) {
-      continue;
+      return;
     }
 
     try {
@@ -622,6 +638,20 @@ export async function purgeExpiredPendingUploads(
       failed += 1;
     }
     deleted += removed;
+  }
+
+  for (const candidate of pendingCandidates) {
+    await deleteCandidate(candidate, {
+      status: "PENDENTE",
+      createdAt: { lt: cutoff },
+    });
+  }
+
+  for (const candidate of orphanConfirmedCandidates) {
+    await deleteCandidate(candidate, {
+      status: "CONFIRMADO",
+      responseId: null,
+    });
   }
 
   return { deleted, failed };

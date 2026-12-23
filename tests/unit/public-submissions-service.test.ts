@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   withResolvedPublicLink: vi.fn(),
   consumePublicActionRateLimit: vi.fn(),
   findExpiredPendingUploads: vi.fn(),
+  findOrphanConfirmedUploads: vi.fn(),
   tenantDb: vi.fn(),
   runWithPublicTenant: vi.fn(),
   getFileStorage: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/server/services/public-links", () => ({
   withResolvedPublicLink: mocks.withResolvedPublicLink,
   consumePublicActionRateLimit: mocks.consumePublicActionRateLimit,
   findExpiredPendingUploads: mocks.findExpiredPendingUploads,
+  findOrphanConfirmedUploads: mocks.findOrphanConfirmedUploads,
 }));
 vi.mock("@/lib/tenant-prisma", () => ({ tenantDb: mocks.tenantDb }));
 vi.mock("@/lib/tenant-context", () => ({
@@ -174,6 +176,7 @@ beforeEach(() => {
   mocks.recordPublicAudit.mockResolvedValue({ id: "audit-1" });
   mocks.consumePublicActionRateLimit.mockResolvedValue(undefined);
   mocks.findExpiredPendingUploads.mockResolvedValue([]);
+  mocks.findOrphanConfirmedUploads.mockResolvedValue([]);
 
   storage.createUploadTarget.mockResolvedValue({
     url: "https://storage.exemplo.com/upload?signature=abc",
@@ -953,6 +956,40 @@ describe("server/services/public-submissions — purgeExpiredPendingUploads", ()
     expect(storage.delete).toHaveBeenCalledWith("org-1/file-1");
     // storage não é chamado para o registro que não foi removido.
     expect(storage.delete).not.toHaveBeenCalledWith("org-2/file-2");
+  });
+
+  it("remove uploads CONFIRMADOS órfãos de links indisponíveis com guarda de corrida", async () => {
+    const fixedNow = new Date("2026-12-21T12:00:00.000Z");
+    mocks.findOrphanConfirmedUploads.mockResolvedValueOnce([
+      { id: "file-9", organizationId: "org-1", storageKey: "org-1/file-9" },
+    ]);
+    db.uploadedFile.deleteMany.mockResolvedValueOnce({ count: 1 });
+
+    const result = await purgeExpiredPendingUploads({ now: fixedNow });
+
+    expect(result).toEqual({ deleted: 1, failed: 0 });
+    expect(mocks.findOrphanConfirmedUploads).toHaveBeenCalledWith(fixedNow);
+    expect(db.uploadedFile.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: "file-9",
+        status: "CONFIRMADO",
+        responseId: null,
+      },
+    });
+    expect(storage.delete).toHaveBeenCalledWith("org-1/file-9");
+
+    // Se um envio vincular o arquivo concorrentemente, o delete condicional
+    // não remove nada e o objeto no storage é preservado.
+    mocks.findOrphanConfirmedUploads.mockResolvedValueOnce([
+      { id: "file-10", organizationId: "org-1", storageKey: "org-1/file-10" },
+    ]);
+    db.uploadedFile.deleteMany.mockResolvedValueOnce({ count: 0 });
+    storage.delete.mockClear();
+
+    await expect(
+      purgeExpiredPendingUploads({ now: fixedNow }),
+    ).resolves.toEqual({ deleted: 0, failed: 0 });
+    expect(storage.delete).not.toHaveBeenCalledWith("org-1/file-10");
   });
 
   it("conta falhas ao apagar objeto sem impedir o restante", async () => {
