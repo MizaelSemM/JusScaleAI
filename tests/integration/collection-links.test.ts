@@ -341,9 +341,9 @@ describe("Links públicos de coleta com Postgres real", () => {
       const links = await listCollectionLinksForMatter(matterId);
       expect(links).toHaveLength(0);
 
-      await expect(listCollectionLinksForMatter(matterAId)).rejects.toBeInstanceOf(
-        MatterNotFoundError,
-      );
+      await expect(
+        listCollectionLinksForMatter(matterAId),
+      ).rejects.toBeInstanceOf(MatterNotFoundError);
       await expect(
         revokeCollectionLink({ linkId: linkAId }),
       ).rejects.toBeInstanceOf(CollectionLinkNotFoundError);

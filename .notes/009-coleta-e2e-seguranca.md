@@ -1,6 +1,6 @@
 # 009 · Coleta — E2E e segurança
 
-**Status:** 🔄 Em progresso (nesta rodada: 009.1–009.4; 009.5–009.9 pendentes)
+**Status:** 🔄 Em progresso (009.1–009.4 concluídas; 009.5–009.9 pendentes)
 **Requisitos:** Fase 4 · Coleta (PRD seções 5 e 7) — E2E, segurança e isolamento
 **Prioridade:** P0 · **Depende de:** 008
 
@@ -9,7 +9,7 @@
 - [x] 009.1 — Base E2E com banco dedicado, cleanup seguro, revisão do WIP e pré-requisito de build
 - [x] 009.2 — E2E completo: cadastro → cliente → atendimento → formulário → link → upload → envio → CRM → download
 - [x] 009.3 — E2E de segurança pública: links inválidos/expirados/revogados/respondidos, validação de upload, rate limit 429 + headers, logs sem token/PII
-- [ ] 009.4 — E2E/isolamento entre organizações, incluindo `fileId` alheio, links, respostas e FKs compostas
+- [x] 009.4 — E2E/isolamento entre organizações, incluindo `fileId` alheio, links, respostas e FKs compostas
 - [ ] 009.5–009.9 — pendentes (fora desta rodada): provedor de antivírus real, CORS/bucket S3, agendamento do expurgo, preview/validação em ambiente real e demais endurecimentos.
 
 ## 009.1 — Base E2E e banco dedicado
@@ -35,3 +35,13 @@
   3. **Rate limit 429 + headers:** 10 leituras de token inválido retornam 200 com headers públicos (`Referrer-Policy`, `X-Robots-Tag`, `Cache-Control: no-store`, `X-Frame-Options`, `X-Content-Type-Options`) e CSP com nonce por request (nonce diferente entre requisições, `strict-dynamic`, `object-src`/`base-uri`/`frame-ancestors` restritivos); a 11ª retorna 429 com `Retry-After` (1–60s), corpo genérico e os mesmos headers/CSP.
   4. **Logs sem token/PII:** após criar link, enviar resposta com nome/arquivo únicos e acessar token inválido, lê `E2E_SERVER_LOG` e garante que tokens (válido/inválido), resposta, nome do arquivo, cliente, organização, e-mail, usuário e IP sintético não aparecem no log.
 - **Validação:** `format:check`, `lint`, `typecheck`, `test` (49 arquivos / 398 testes), `build` e `npm run e2e` (7 testes) passando. Nenhuma alteração de comportamento da aplicação foi necessária.
+
+## 009.4 — Isolamento entre organizações
+
+- **Spec (`e2e/organization-isolation.spec.ts`):** duas organizações criadas pela UI em contextos de navegador separados, com marcadores `[E2E]`/`@e2e.jusscale.test` para o cleanup. A org A cria cliente, atendimento, formulário, link e envia resposta pública com PDF; a org B:
+  - acessa as URLs de cliente/atendimento/formulário de A sem `?org=` (tenant da própria B) e recebe as páginas de "não encontrado"; com `?org=<orgA>`, o seletor bloqueia com "Você não tem acesso a esta organização." sem exibir dados de A;
+  - acessa o link público de A já respondido e recebe a resposta genérica "Link indisponível", sem vazar formulário, cliente ou organização;
+  - chama `/api/arquivos/[fileId]` de A com a própria sessão: sem `?org=` recebe 404; com `?org=<orgA>` recebe 403; ambos sem `Location`/URL assinada, com `X-Content-Type-Options: nosniff` e `Cache-Control: private, no-store, max-age=0`, e sem auditoria `file.downloaded`;
+  - a org A continua baixando o próprio arquivo: API responde 302 para URL assinada (`/api/e2e-storage/...`, `sig`, `exp` ≤ 60s, `disposition=attachment`), os bytes baixados são idênticos ao PDF enviado e `file.downloaded` é auditado uma única vez para a org A sem PII.
+- **Integração:** `tests/integration/public-submissions.test.ts` rejeita via `P2003` (uma FK cruzada por caso) `FormResponse` com link/atendimento/versão de outra organização e `UploadedFile` com link/resposta de outra organização; `tests/integration/collection-links.test.ts` cobre as combinações de FK composta de `CollectionLink` e bloqueio de listagem/criação/revogação cross-tenant.
+- **Validação:** `format:check`, `lint`, `typecheck`, `test` (49 arquivos / 399 testes), `build` e `npm run e2e` (8 testes) passando com override de `DATABASE_URL`/`DIRECT_URL` para o Postgres local e `E2E_DATABASE_URL` (`jusscale_e2e`). Nenhuma falha de isolamento/segurança foi encontrada; nenhum comportamento da aplicação foi alterado.
