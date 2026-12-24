@@ -10,3 +10,8 @@ package-lock.json
 next-env.d.ts
 PRD.md
 lib/generated
+
+# skills locais instaladas no workspace (não versionadas)
+.agents
+.claude
+skills-lock.json

@@ -12,6 +12,13 @@ const envSchema = z
       .default("development"),
     DATABASE_URL: postgresUrl,
     DIRECT_URL: postgresUrl,
+    // Banco PostgreSQL dedicado ao E2E (Playwright). Nunca pode apontar para o
+    // banco de desenvolvimento/produção da aplicação; validado em runtime pelo
+    // servidor E2E e pelo cleanup (tests/helpers/e2e-db.ts).
+    E2E_DATABASE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      postgresUrl.optional(),
+    ),
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, "BETTER_AUTH_SECRET deve ter ao menos 32 caracteres"),
@@ -28,7 +35,62 @@ const envSchema = z
       .trim()
       .min(1)
       .default("JusScale AI <onboarding@resend.dev>"),
+    // Sal secreto para HMAC do rate limit público. O IP nunca é persistido em
+    // claro; a chave deriva de HMAC(IP, sal rotativo por período).
+    RATE_LIMIT_SALT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .trim()
+        .min(32, "RATE_LIMIT_SALT deve ter ao menos 32 caracteres")
+        .optional(),
+    ),
+    // Storage local isolado para E2E (Playwright). Desligado por padrão e
+    // proibido em produção: usado apenas pelo job E2E contra build local.
+    E2E_FILE_STORAGE: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.enum(["1"]).optional(),
+    ),
+    E2E_FILE_STORAGE_DIR: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
+    // Preenchido pela Vercel ("production", "preview", "development").
+    // Usado para impedir o storage local de E2E em produção.
+    VERCEL_ENV: z.string().optional(),
     NEXT_PHASE: z.string().optional(),
+    // Sentry — opcionais. Sem SENTRY_DSN o SDK fica desligado e o build passa.
+    SENTRY_DSN: z.string().optional(),
+    SENTRY_ORG: z.string().optional(),
+    SENTRY_PROJECT: z.string().optional(),
+    SENTRY_AUTH_TOKEN: z.string().optional(),
+    // Storage privado S3-compatível (Supabase Storage/S3/MinIO). Opcionais em
+    // desenvolvimento/testes; obrigatórias para o adapter de produção em runtime.
+    STORAGE_S3_ENDPOINT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .url({
+          protocol: /^https?$/,
+          error: "STORAGE_S3_ENDPOINT deve ser uma URL http(s) válida",
+        })
+        .optional(),
+    ),
+    STORAGE_S3_REGION: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).default("us-east-1"),
+    ),
+    STORAGE_S3_BUCKET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
+    STORAGE_S3_ACCESS_KEY_ID: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
+    STORAGE_S3_SECRET_ACCESS_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).optional(),
+    ),
   })
   .superRefine((value, ctx) => {
     const isBuildPhase = value.NEXT_PHASE === "phase-production-build";
@@ -43,6 +105,49 @@ const envSchema = z
         path: ["RESEND_API_KEY"],
         message: "RESEND_API_KEY é obrigatória em produção",
       });
+    }
+
+    const storageVariables = [
+      "STORAGE_S3_ENDPOINT",
+      "STORAGE_S3_BUCKET",
+      "STORAGE_S3_ACCESS_KEY_ID",
+      "STORAGE_S3_SECRET_ACCESS_KEY",
+    ] as const;
+    const configuredStorageVariables = storageVariables.filter(
+      (key) => value[key] !== undefined,
+    );
+
+    if (
+      configuredStorageVariables.length > 0 &&
+      configuredStorageVariables.length < storageVariables.length
+    ) {
+      for (const key of storageVariables) {
+        if (value[key] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "Configuração de storage S3 incompleta",
+          });
+        }
+      }
+    }
+
+    if (value.E2E_FILE_STORAGE === "1") {
+      if (value.VERCEL_ENV === "production") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["E2E_FILE_STORAGE"],
+          message: "E2E_FILE_STORAGE não é permitido em produção",
+        });
+      }
+
+      if (!value.E2E_FILE_STORAGE_DIR) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["E2E_FILE_STORAGE_DIR"],
+          message: "E2E_FILE_STORAGE_DIR é obrigatória com E2E_FILE_STORAGE=1",
+        });
+      }
     }
   });
 

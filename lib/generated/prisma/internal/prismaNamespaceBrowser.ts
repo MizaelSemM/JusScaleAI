@@ -57,7 +57,15 @@ export const ModelName = {
   Verification: 'Verification',
   Organization: 'Organization',
   Membership: 'Membership',
-  Client: 'Client'
+  Client: 'Client',
+  Matter: 'Matter',
+  Form: 'Form',
+  FormVersion: 'FormVersion',
+  RateLimitCounter: 'RateLimitCounter',
+  AuditLog: 'AuditLog',
+  CollectionLink: 'CollectionLink',
+  FormResponse: 'FormResponse',
+  UploadedFile: 'UploadedFile'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -159,10 +167,149 @@ export type MembershipScalarFieldEnum = (typeof MembershipScalarFieldEnum)[keyof
 export const ClientScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
-  name: 'name'
+  personType: 'personType',
+  name: 'name',
+  email: 'email',
+  phone: 'phone',
+  document: 'document',
+  notes: 'notes',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 } as const
 
 export type ClientScalarFieldEnum = (typeof ClientScalarFieldEnum)[keyof typeof ClientScalarFieldEnum]
+
+
+export const MatterScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  clientId: 'clientId',
+  title: 'title',
+  description: 'description',
+  area: 'area',
+  status: 'status',
+  openedAt: 'openedAt',
+  closedAt: 'closedAt',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MatterScalarFieldEnum = (typeof MatterScalarFieldEnum)[keyof typeof MatterScalarFieldEnum]
+
+
+export const FormScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  description: 'description',
+  area: 'area',
+  status: 'status',
+  currentVersion: 'currentVersion',
+  draftDefinition: 'draftDefinition',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FormScalarFieldEnum = (typeof FormScalarFieldEnum)[keyof typeof FormScalarFieldEnum]
+
+
+export const FormVersionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  formId: 'formId',
+  version: 'version',
+  definition: 'definition',
+  publishedAt: 'publishedAt',
+  publishedByUserId: 'publishedByUserId',
+  createdAt: 'createdAt'
+} as const
+
+export type FormVersionScalarFieldEnum = (typeof FormVersionScalarFieldEnum)[keyof typeof FormVersionScalarFieldEnum]
+
+
+export const RateLimitCounterScalarFieldEnum = {
+  id: 'id',
+  scope: 'scope',
+  keyHash: 'keyHash',
+  windowStart: 'windowStart',
+  count: 'count',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RateLimitCounterScalarFieldEnum = (typeof RateLimitCounterScalarFieldEnum)[keyof typeof RateLimitCounterScalarFieldEnum]
+
+
+export const AuditLogScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  actorUserId: 'actorUserId',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  action: 'action',
+  changedFields: 'changedFields',
+  metadata: 'metadata',
+  requestId: 'requestId',
+  createdAt: 'createdAt'
+} as const
+
+export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const CollectionLinkScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  matterId: 'matterId',
+  formVersionId: 'formVersionId',
+  tokenHash: 'tokenHash',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  createdByUserId: 'createdByUserId',
+  lastAccessedAt: 'lastAccessedAt',
+  accessCount: 'accessCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CollectionLinkScalarFieldEnum = (typeof CollectionLinkScalarFieldEnum)[keyof typeof CollectionLinkScalarFieldEnum]
+
+
+export const FormResponseScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  collectionLinkId: 'collectionLinkId',
+  matterId: 'matterId',
+  formVersionId: 'formVersionId',
+  answers: 'answers',
+  submittedAt: 'submittedAt',
+  submissionKeyHash: 'submissionKeyHash'
+} as const
+
+export type FormResponseScalarFieldEnum = (typeof FormResponseScalarFieldEnum)[keyof typeof FormResponseScalarFieldEnum]
+
+
+export const UploadedFileScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  collectionLinkId: 'collectionLinkId',
+  responseId: 'responseId',
+  fieldId: 'fieldId',
+  storageKey: 'storageKey',
+  originalName: 'originalName',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  status: 'status',
+  scanStatus: 'scanStatus',
+  createdAt: 'createdAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type UploadedFileScalarFieldEnum = (typeof UploadedFileScalarFieldEnum)[keyof typeof UploadedFileScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -171,6 +318,21 @@ export const SortOrder = {
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -187,4 +349,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

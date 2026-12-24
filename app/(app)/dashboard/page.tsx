@@ -8,23 +8,78 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { requireAuth } from "@/lib/session";
-import { signOutAction } from "./actions";
+import {
+  requireAuth,
+  resolveActiveOrganization,
+  type ActiveOrganizationMembership,
+} from "@/lib/session";
+import {
+  ForbiddenError,
+  MissingOrganizationSelectionError,
+} from "@/server/errors";
+import { signOutAction } from "../actions";
+import { OrganizationSelector } from "../organization-selector";
 
 export const metadata: Metadata = {
   title: "Painel — JusScale AI",
 };
 
-export default function DashboardPage() {
+type DashboardSearchParams = Promise<{
+  [key: string]: string | string[] | undefined;
+}>;
+
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: DashboardSearchParams;
+}) {
   return (
     <Suspense fallback={<DashboardLoading />}>
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function DashboardContent() {
-  const { user, organization } = await requireAuth();
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: DashboardSearchParams;
+}) {
+  const context = await requireAuth();
+  const params = await searchParams;
+  const requestedOrganizationId =
+    typeof params.org === "string" ? params.org : params.org?.[0];
+
+  let membership: ActiveOrganizationMembership;
+  try {
+    membership = await resolveActiveOrganization(
+      context,
+      requestedOrganizationId,
+    );
+  } catch (error) {
+    if (error instanceof MissingOrganizationSelectionError) {
+      return (
+        <OrganizationSelector
+          organizations={context.organizations}
+          userName={context.user.name}
+        />
+      );
+    }
+
+    if (error instanceof ForbiddenError) {
+      return (
+        <OrganizationSelector
+          organizations={context.organizations}
+          userName={context.user.name}
+          message={error.message}
+        />
+      );
+    }
+
+    throw error;
+  }
+
+  const { organization } = membership;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 p-6 md:p-10">
@@ -32,7 +87,7 @@ async function DashboardContent() {
         <div>
           <p className="text-sm text-muted-foreground">{organization.name}</p>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Olá, {user.name}
+            Olá, {context.user.name}
           </h1>
         </div>
         <form action={signOutAction}>

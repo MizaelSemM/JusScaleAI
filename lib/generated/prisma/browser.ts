@@ -52,3 +52,45 @@ export type Membership = Prisma.MembershipModel
  * 
  */
 export type Client = Prisma.ClientModel
+/**
+ * Model Matter
+ * 
+ */
+export type Matter = Prisma.MatterModel
+/**
+ * Model Form
+ * 
+ */
+export type Form = Prisma.FormModel
+/**
+ * Model FormVersion
+ * 
+ */
+export type FormVersion = Prisma.FormVersionModel
+/**
+ * Model RateLimitCounter
+ * Contador global de rate limit da superfície pública. Não pertence a um
+ * escritório (não há tenant antes de resolver o token) e nunca guarda IP em
+ * claro: apenas HMAC do IP com sal rotativo derivado de RATE_LIMIT_SALT.
+ */
+export type RateLimitCounter = Prisma.RateLimitCounterModel
+/**
+ * Model AuditLog
+ * 
+ */
+export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model CollectionLink
+ * 
+ */
+export type CollectionLink = Prisma.CollectionLinkModel
+/**
+ * Model FormResponse
+ * 
+ */
+export type FormResponse = Prisma.FormResponseModel
+/**
+ * Model UploadedFile
+ * 
+ */
+export type UploadedFile = Prisma.UploadedFileModel

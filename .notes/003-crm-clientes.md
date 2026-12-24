@@ -1,0 +1,39 @@
+# 003 · CRM Jurídico — Clientes
+
+**Status:** ✅ Concluída em 20/12/2026
+**Requisitos:** RF-10…16, RNF-03/04/09 (seção 5.2 e 7.2)
+**Prioridade:** P0 · **Depende de:** 002 · **Bloqueia:** 004, 006, 007
+
+## O que fazer
+
+- [x] Ampliar `Client` no Prisma com `PersonType` (`FISICA`/`JURIDICA`), `email?`, `phone?`, `document?`, `notes?`, `archivedAt?`, `createdAt` e `updatedAt`, mantendo `organizationId`, `@@map("clients")`, índices por `(organization_id, name)` e `(organization_id, archived_at)` e `@@unique([organizationId, document])`
+- [x] Adicionar `@@unique([id, organizationId])` em `Client` para suportar FK composta em tarefas futuras
+- [x] Criar migration determinística preservando dados existentes (`person_type` com default temporário para `FISICA` e remoção dos defaults não previstos no schema) e regenerar o client Prisma
+- [x] Criar schemas Zod em `lib/schemas/client.ts`: CPF/CNPJ com dígitos verificadores, telefone brasileiro com DDD, e-mail, trim, normalização de vazios para `null` e limites de tamanho; sem `organizationId` na entrada
+- [x] Implementar `server/services/clients.ts` via `tenantDb()` somente: `listClients`, `getClient`, `createClient`, `updateClient`, `archiveClient` e `restoreClient`
+- [x] Mapear erros de domínio: `ClientNotFoundError` genérico (sem vazar outra organização), `ClientDocumentInUseError` (P2002) e `ForbiddenError` para arquivar/restaurar por `MEMBER`
+- [x] Implementar telas em `app/(app)/clientes/`: listagem com busca por nome/CPF/CNPJ, filtro ativos/arquivados, paginação e estado vazio; cadastro, edição, detalhe e ações de arquivar/restaurar
+- [x] Implementar Server Actions com `withSession`/`withAdmin`, validação Zod, `resolveActiveOrganization` no servidor, `revalidatePath` e redirecionamento preservando `?org=`; nenhum `organizationId` vem do cliente
+- [x] Adicionar navegação "Clientes" no layout do app preservando a organização ativa validada e compartilhar seletor de organização com o dashboard
+- [x] Sem exclusão física e sem retenção/LGPD (fica para 020); sem atendimentos, auditoria ou coleta inteligente; sem novas dependências; sem logar PII
+
+## Testes automatizados
+
+- [x] Validadores de CPF/CNPJ, normalização, limites e filtros (`tests/unit/client-schema.test.ts`)
+- [x] Serviço com banco mockado, RBAC e mapeamento de erros Prisma (`tests/unit/clients-service.test.ts`)
+- [x] Helpers de navegação (`tests/unit/navigation.test.ts`)
+- [x] Integração real contra Postgres: CRUD/normalização, documento opcional/duplicado por organização, mesmo documento permitido em outra organização, isolamento entre organizações com erro genérico, `MEMBER` cria/edita/lista mas não arquiva/restaura, multi-org exige organização ativa validada (`tests/integration/clients.test.ts`)
+- [x] Regressões de fundação, auth, multi-tenant, RBAC e fronteira ESLint mantidas verdes (`tests/unit/**`, `tests/integration/**`)
+
+**✅ Critério de aceite:** `format:check`, `lint`, `typecheck`, `test` (18 arquivos / 117 testes) e `build` passando em 20/12/2026; migration aplicada no Postgres local via `db:deploy`.
+
+---
+
+## 📝 Registro (20/12/2026 — concluída)
+
+- **Schema/migration:** `prisma/schema.prisma` ganhou `enum PersonType` (`FISICA`, `JURIDICA`, mapeada para `client_person_type`) e ampliou `Client` com `personType`, `email`, `phone`, `document`, `notes`, `archivedAt`, `createdAt`, `updatedAt`; mantidos `organizationId @map("organization_id")` e `@@map("clients")`, adicionados `@@unique([id, organizationId])`, `@@unique([organizationId, document])`, `@@index([organizationId, name])` e `@@index([organizationId, archivedAt])`. Migration `20261220133704_crm_clients` criada manualmente com defaults temporários para `person_type`/`updated_at` (compatível com clientes existentes) e remoção dos defaults não previstos; aplicada com `npm run db:deploy`, `prisma migrate diff` sem diferenças e `npx prisma generate` atualizou `lib/generated/prisma` (versionado). Nenhuma dependência nova.
+- **Validação/normalização (`lib/schemas/client.ts`):** CPF (11 dígitos) e CNPJ (14 dígitos) conferem dígitos verificadores e rejeitam sequências repetidas; documento aceita formatação com `. - /` e espaços, é armazenado somente com dígitos e é opcional (vazio → `null`), sendo validado conforme `personType` (`FISICA` → CPF, `JURIDICA` → CNPJ). Telefone aceita 10/11 dígitos nacionais e remove prefixo `55` em 12/13 dígitos; e-mail é normalizado em minúsculas; textos sofrem trim; vazios viram `null`. Limites definidos (nome 2–200, e-mail 254, telefone bruto 30, documento bruto 32, observações 2000, busca 100). Nenhum schema de entrada aceita `organizationId`; campos desconhecidos são descartados. `formatClientDocument` formata apenas para exibição.
+- **Serviço (`server/services/clients.ts`):** todas as operações usam `tenantDb()` (sem `prismaBase` e sem SQL cru), com validação Zod interna. `listClients` filtra `archivedAt` (`null`/`not null`), busca por nome (`contains`, `insensitive`) e por documento (dígitos quando a busca é numérica/formatada), ordena por `name asc, id asc` e pagina (default 10, máximo 50). `createClient`/`updateClient` normalizam campos; P2002 vira `ClientDocumentInUseError`; P2025 e ids inválidos viram `ClientNotFoundError` genérico (não revela clientes de outra organização). `archiveClient`/`restoreClient` conferem papel `OWNER`/`ADMIN` no contexto de tenant e gravam/limpam `archivedAt` (sem exclusão física). `server/errors.ts` recebeu `ClientNotFoundError` e `ClientDocumentInUseError` com mensagens sem PII.
+- **Acesso e organização:** `lib/access.ts` extraiu `runWithActiveOrganization(context, membership, handler)`, reutilizado por `withSession`/`withAdmin` e pelas páginas. `lib/session.ts` manteve `resolveActiveOrganization` validando Membership no servidor (single-org rejeita `org` estrangeira; multi-org exige seleção e rejeita organização inválida). Criados `app/(app)/page-organization.ts` (`resolvePageOrganization` + `firstSearchParam`) e `app/(app)/organization-selector.tsx` compartilhado; `app/(app)/actions.ts` concentra `signOutAction` e `selectOrganizationAction`, e o antigo `app/(app)/dashboard/actions.ts` foi removido.
+- **Proxy e UI:** `proxy.ts` passou a proteger também `/clientes/:path*` (além de `/dashboard/:path*`). `app/(app)/clientes/page.tsx` (busca/filtro ativos-arquivados/paginação), `novo/page.tsx`, `[id]/page.tsx` (detalhe com `notFound()` e ações condicionais para `OWNER`/`ADMIN`), `[id]/editar/page.tsx` e `[id]/not-found.tsx`; todas as páginas resolvem a organização no servidor a partir de `searchParams.org` validado e usam `<Suspense>` para Cache Components. `client-form.tsx` controla os campos no cliente (preserva valores em erro de validação) e envia apenas dados do cliente + dica `org`; `actions.ts` valida Zod no servidor, usa `withSession` para criar/editar e `withAdmin` para arquivar/restaurar, revalida paths e redireciona preservando `?org=` da organização resolvida. `lib/navigation.ts` (`buildPath`) monta URLs sem parâmetros vazios. Layout ganhou `AppNav` com links "Painel" e "Clientes" preservando `?org=`, com fallback para streaming.
+- **Testes:** `tests/unit/client-schema.test.ts` (validadores/normalização/limites/listagem), `tests/unit/clients-service.test.ts` (mock de `tenantDb`, RBAC, P2002/P2025, filtros/paginação), `tests/unit/navigation.test.ts` (montagem de URL) e `tests/integration/clients.test.ts` contra Postgres real (CRUD, documento opcional/duplicado, mesmo documento em organizações diferentes, isolamento sem vazamento, permissões `MEMBER` vs `OWNER`/`ADMIN`, busca/paginação, resolução multi-org). `tests/integration/tenant-isolation.test.ts` atualizado para o novo campo obrigatório `personType`; suíte completa com 18 arquivos / 117 testes passando. Verificações finais em 20/12/2026: `format:check`, `lint`, `typecheck`, `test` e `build` verdes.

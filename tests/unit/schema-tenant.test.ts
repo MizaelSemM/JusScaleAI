@@ -8,6 +8,8 @@ const EXEMPT_MODELS = new Set([
   "Session",
   "Account",
   "Verification",
+  // Tarefa 009: contador global de rate limit (sem tenant antes do token).
+  "RateLimitCounter",
 ]);
 
 type ParsedField = {
@@ -91,6 +93,13 @@ describe("estrutura multi-tenant do schema Prisma", () => {
         "Account",
         "Verification",
         "Client",
+        "Matter",
+        "Form",
+        "FormVersion",
+        "CollectionLink",
+        "FormResponse",
+        "UploadedFile",
+        "AuditLog",
       ]),
     );
 

@@ -16,3 +16,57 @@ export const Role = {
 } as const
 
 export type Role = (typeof Role)[keyof typeof Role]
+
+
+export const PersonType = {
+  FISICA: 'FISICA',
+  JURIDICA: 'JURIDICA'
+} as const
+
+export type PersonType = (typeof PersonType)[keyof typeof PersonType]
+
+
+export const MatterStatus = {
+  ABERTO: 'ABERTO',
+  EM_ANDAMENTO: 'EM_ANDAMENTO',
+  AGUARDANDO_CLIENTE: 'AGUARDANDO_CLIENTE',
+  CONCLUIDO: 'CONCLUIDO',
+  ARQUIVADO: 'ARQUIVADO'
+} as const
+
+export type MatterStatus = (typeof MatterStatus)[keyof typeof MatterStatus]
+
+
+export const FormStatus = {
+  RASCUNHO: 'RASCUNHO',
+  PUBLICADO: 'PUBLICADO',
+  ARQUIVADO: 'ARQUIVADO'
+} as const
+
+export type FormStatus = (typeof FormStatus)[keyof typeof FormStatus]
+
+
+export const CollectionLinkStatus = {
+  ATIVO: 'ATIVO',
+  EXPIRADO: 'EXPIRADO',
+  REVOGADO: 'REVOGADO'
+} as const
+
+export type CollectionLinkStatus = (typeof CollectionLinkStatus)[keyof typeof CollectionLinkStatus]
+
+
+export const UploadedFileStatus = {
+  PENDENTE: 'PENDENTE',
+  CONFIRMADO: 'CONFIRMADO'
+} as const
+
+export type UploadedFileStatus = (typeof UploadedFileStatus)[keyof typeof UploadedFileStatus]
+
+
+export const UploadedFileScanStatus = {
+  NAO_VERIFICADO: 'NAO_VERIFICADO',
+  LIMPO: 'LIMPO',
+  INFECTADO: 'INFECTADO'
+} as const
+
+export type UploadedFileScanStatus = (typeof UploadedFileScanStatus)[keyof typeof UploadedFileScanStatus]

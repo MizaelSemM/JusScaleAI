@@ -38,6 +38,11 @@ yarn-error.log*
 .env*
 !.env.example
 
+# python
+__pycache__/
+*.pyc
+*.pyo
+
 # vercel
 .vercel
 
