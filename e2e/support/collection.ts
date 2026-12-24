@@ -1,10 +1,20 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
+import { e2eEmail, e2eMarkerName } from "../../tests/helpers/e2e-db";
 
 export const E2E_PASSWORD = "E2e!Passw0rd#2026";
 
 export function uniqueSuffix(): string {
   return randomUUID().replace(/-/g, "").slice(0, 10);
+}
+
+/**
+ * IP sintético único dentro da faixa de benchmark (198.18.0.0/15) para isolar
+ * contadores de rate limit entre testes executados em paralelo.
+ */
+export function uniqueIpv4(): string {
+  const [first, second] = randomBytes(2);
+  return `198.18.${first}.${second === 0 ? 1 : second}`;
 }
 
 export function minimalPdfBytes(): Buffer {
@@ -211,6 +221,91 @@ export async function createCollectionLinkViaUi(
   };
 }
 
+export type CollectionFixtureInput = {
+  suffix: string;
+  accountKey: string;
+  label: string;
+  formFields: FormFieldInput[];
+  formDescription?: string;
+  formArea?: string;
+};
+
+export type CollectionFixture = {
+  organizationName: string;
+  signupEmail: string;
+  userName: string;
+  clientName: string;
+  clientId: string;
+  clientUrl: string;
+  matterTitle: string;
+  matterId: string;
+  matterUrl: string;
+  formName: string;
+  formId: string;
+  formUrl: string;
+};
+
+export async function setupCollectionFixtureViaUi(
+  page: Page,
+  input: CollectionFixtureInput,
+): Promise<CollectionFixture> {
+  const { suffix } = input;
+  const organizationName = e2eMarkerName(`${input.label} ${suffix}`);
+  const signupEmail = e2eEmail(input.accountKey);
+  const userName = `Advogado E2E ${suffix}`;
+  const clientName = `Cliente E2E ${suffix}`;
+  const matterTitle = `Atendimento E2E ${suffix}`;
+  const formName = `Formulário E2E ${suffix}`;
+
+  await signupViaUi(page, {
+    name: userName,
+    organizationName,
+    email: signupEmail,
+  });
+
+  const { clientId, clientUrl } = await createClientViaUi(page, {
+    name: clientName,
+    email: `cliente-${suffix}@exemplo.com`,
+    phone: "(11) 91234-5678",
+  });
+
+  await page.goto(clientUrl);
+  await expect(
+    page.getByRole("heading", { name: clientName, level: 1 }),
+  ).toBeVisible();
+
+  const { matterId, matterUrl } = await createMatterViaUi(page, {
+    clientName,
+    title: matterTitle,
+    area: "Cível",
+    description: "Atendimento criado pelo fluxo E2E.",
+  });
+
+  const { formId, formUrl } = await createPublishedFormViaUi(page, {
+    name: formName,
+    description: input.formDescription ?? "Formulário criado pelo fluxo E2E.",
+    area: input.formArea ?? "Cível",
+    fields: input.formFields,
+  });
+
+  await page.goto(matterUrl);
+
+  return {
+    organizationName,
+    signupEmail,
+    userName,
+    clientName,
+    clientId,
+    clientUrl,
+    matterTitle,
+    matterId,
+    matterUrl,
+    formName,
+    formId,
+    formUrl,
+  };
+}
+
 export async function completePublicFormViaUi(
   page: Page,
   input: {
@@ -218,9 +313,9 @@ export async function completePublicFormViaUi(
     formName: string;
     textLabel: string;
     textValue: string;
-    fileLabel: string;
-    fileName: string;
-    fileBytes: Buffer;
+    fileLabel?: string;
+    fileName?: string;
+    fileBytes?: Buffer;
     mimeType?: string;
   },
 ): Promise<void> {
@@ -234,15 +329,18 @@ export async function completePublicFormViaUi(
   await expect(page.getByText(input.formName).first()).toBeVisible();
 
   await page.getByLabel(input.textLabel).fill(input.textValue);
-  await page.getByLabel(input.fileLabel).setInputFiles({
-    name: input.fileName,
-    mimeType: input.mimeType ?? "application/pdf",
-    buffer: input.fileBytes,
-  });
 
-  await expect(page.getByText("Enviado", { exact: true })).toBeVisible({
-    timeout: 30_000,
-  });
+  if (input.fileLabel && input.fileName && input.fileBytes) {
+    await page.getByLabel(input.fileLabel).setInputFiles({
+      name: input.fileName,
+      mimeType: input.mimeType ?? "application/pdf",
+      buffer: input.fileBytes,
+    });
+
+    await expect(page.getByText("Enviado", { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+  }
 
   await page.getByRole("button", { name: "Enviar respostas" }).click();
   await expect(

@@ -8,7 +8,7 @@
 
 - [x] 009.1 — Base E2E com banco dedicado, cleanup seguro, revisão do WIP e pré-requisito de build
 - [x] 009.2 — E2E completo: cadastro → cliente → atendimento → formulário → link → upload → envio → CRM → download
-- [ ] 009.3 — E2E de segurança pública: links inválidos/expirados/revogados/respondidos, validação de upload, rate limit 429 + headers, logs sem token/PII
+- [x] 009.3 — E2E de segurança pública: links inválidos/expirados/revogados/respondidos, validação de upload, rate limit 429 + headers, logs sem token/PII
 - [ ] 009.4 — E2E/isolamento entre organizações, incluindo `fileId` alheio, links, respostas e FKs compostas
 - [ ] 009.5–009.9 — pendentes (fora desta rodada): provedor de antivírus real, CORS/bucket S3, agendamento do expurgo, preview/validação em ambiente real e demais endurecimentos.
 
@@ -26,3 +26,12 @@
 - **Helpers (`e2e/support/collection.ts`):** `signupViaUi`, `createClientViaUi`, `createMatterViaUi`, `createPublishedFormViaUi`, `createCollectionLinkViaUi`, `completePublicFormViaUi`, `uniqueSuffix`, `minimalPdfBytes` e `E2E_PASSWORD`. Dados sempre marcados com `[E2E]`/`@e2e.jusscale.test` para o cleanup do teardown; seletores escopados no DOM real (`main`, labels ancorados, `span` exato para "Concluído").
 - **Spec (`e2e/collection-flow.spec.ts`):** cadastro pela UI, criação de cliente e atendimento no CRM, formulário publicado com campos texto + arquivo, geração do link. Verifica no banco organização/cliente/atendimento/formulário/versão, token apenas como hash SHA-256 (`tokenHash` nunca contém o token), link `ATIVO`. Em contexto de navegador separado (público), envia resposta com PDF mínimo e confirma a tela de link não reutilizável. Verifica `FormResponse`/`UploadedFile` (FKs/organização, `storageKey` sem nome, arquivo `CONFIRMADO`, `answers` referenciando o fileId), seção "Respostas e documentos" no CRM (resposta, nome do arquivo, status de verificação, aviso e "Concluído"), download efetivo do PDF com bytes idênticos e auditorias `submission.received` e `file.downloaded` sem PII (nome da resposta/arquivo ausentes do JSON).
 - **Validação:** `format:check`, `lint`, `typecheck`, `test` (49 arquivos / 398 testes), `build` e `npm run e2e` (3 testes: 2 da landing page + fluxo completo) passando.
+
+## 009.3 — E2E de segurança pública
+
+- **Specs (`e2e/public-security.spec.ts`):** quatro testes com IPs sintéticos únicos (`x-forwarded-for` em faixa de benchmark) para isolar contadores de rate limit entre testes paralelos.
+  1. **Uniformidade de indisponibilidade:** cria links expirado (expiração no banco), revogado (botão "Revogar" na UI) e respondido (envio público real) e compara a resposta pública de token inválido/expirado/revogado/respondido: status 200, mesmo texto `main` ("Link indisponível" + mesma descrição genérica), sem vazar formulário, cliente, organização, resposta ou token.
+  2. **Validação de upload:** bloqueia no cliente extensão fora da allowlist (`.exe`), arquivo vazio e arquivo > 10 MB sem criar registros; envia `.pdf` com bytes forjados (sem assinatura PDF) e confirma rejeição do servidor após o PUT, com registro mantido `PENDENTE`/`NAO_VERIFICADO`; envio com arquivo em erro é bloqueado; após remover o forjado e enviar PDF válido, confirma e submete apenas o arquivo válido.
+  3. **Rate limit 429 + headers:** 10 leituras de token inválido retornam 200 com headers públicos (`Referrer-Policy`, `X-Robots-Tag`, `Cache-Control: no-store`, `X-Frame-Options`, `X-Content-Type-Options`) e CSP com nonce por request (nonce diferente entre requisições, `strict-dynamic`, `object-src`/`base-uri`/`frame-ancestors` restritivos); a 11ª retorna 429 com `Retry-After` (1–60s), corpo genérico e os mesmos headers/CSP.
+  4. **Logs sem token/PII:** após criar link, enviar resposta com nome/arquivo únicos e acessar token inválido, lê `E2E_SERVER_LOG` e garante que tokens (válido/inválido), resposta, nome do arquivo, cliente, organização, e-mail, usuário e IP sintético não aparecem no log.
+- **Validação:** `format:check`, `lint`, `typecheck`, `test` (49 arquivos / 398 testes), `build` e `npm run e2e` (7 testes) passando. Nenhuma alteração de comportamento da aplicação foi necessária.

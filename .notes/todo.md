@@ -23,7 +23,7 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 
 ## Em Progresso
 
-- [ ] 009-coleta-e2e-seguranca — 009.1 concluída em 24/12/2026 (base E2E com `E2E_DATABASE_URL` dedicado, validação fail-closed de isolamento, cleanup por marcador `[E2E]`/`@e2e.jusscale.test`, pré-requisito de build, revisão/aceite do WIP de `public-links.ts` e scripts E2E); 009.2 concluída em 24/12/2026 (fluxo E2E completo cadastro → CRM → formulário → link → upload → resposta → CRM → download com verificação de banco, token hash-only, auditoria sem PII e bytes do download); 009.3–009.4 nesta rodada; 009.5–009.9 pendentes.
+- [ ] 009-coleta-e2e-seguranca — 009.1 concluída em 24/12/2026 (base E2E com `E2E_DATABASE_URL` dedicado, validação fail-closed de isolamento, cleanup por marcador `[E2E]`/`@e2e.jusscale.test`, pré-requisito de build, revisão/aceite do WIP de `public-links.ts` e scripts E2E); 009.2 concluída em 24/12/2026 (fluxo E2E completo cadastro → CRM → formulário → link → upload → resposta → CRM → download com verificação de banco, token hash-only, auditoria sem PII e bytes do download); 009.3 concluída em 24/12/2026 (E2E de segurança pública: resposta uniforme para links inválidos/expirados/revogados/respondidos, validação de upload no cliente e magic bytes no servidor, rate limit 429 com `Retry-After`/headers/CSP nonce e ausência de token/PII no `E2E_SERVER_LOG`); 009.4 nesta rodada; 009.5–009.9 pendentes.
 
 ## Aguardando terceiros
 
