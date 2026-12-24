@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "e2e": "playwright test",
+    "e2e": "node --import tsx node_modules/@playwright/test/cli.js test",
     "db:migrate": "prisma migrate dev --create-only && prisma migrate deploy",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",

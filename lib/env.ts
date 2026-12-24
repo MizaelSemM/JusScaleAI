@@ -12,6 +12,13 @@ const envSchema = z
       .default("development"),
     DATABASE_URL: postgresUrl,
     DIRECT_URL: postgresUrl,
+    // Banco PostgreSQL dedicado ao E2E (Playwright). Nunca pode apontar para o
+    // banco de desenvolvimento/produção da aplicação; validado em runtime pelo
+    // servidor E2E e pelo cleanup (tests/helpers/e2e-db.ts).
+    E2E_DATABASE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      postgresUrl.optional(),
+    ),
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, "BETTER_AUTH_SECRET deve ter ao menos 32 caracteres"),

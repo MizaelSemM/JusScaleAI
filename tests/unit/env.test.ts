@@ -5,6 +5,7 @@ const validEnv = {
     "postgresql://jusscale:jusscale@localhost:5432/jusscale?schema=public",
   DIRECT_URL:
     "postgresql://jusscale:jusscale@localhost:5432/jusscale?schema=public",
+  E2E_DATABASE_URL: "",
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:3000",
   RESEND_API_KEY: "",
@@ -120,6 +121,36 @@ describe("lib/env", () => {
       STORAGE_S3_BUCKET: "",
       STORAGE_S3_ACCESS_KEY_ID: "",
       STORAGE_S3_SECRET_ACCESS_KEY: "",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+  });
+
+  it("aceita E2E_DATABASE_URL ausente/vazia ou URL PostgreSQL válida", async () => {
+    stubEnv({ ...validEnv, NODE_ENV: "test", E2E_DATABASE_URL: "" });
+    const withoutE2e = await import("@/lib/env");
+    expect(withoutE2e.env.E2E_DATABASE_URL).toBeUndefined();
+
+    vi.resetModules();
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      E2E_DATABASE_URL:
+        "postgresql://jusscale:jusscale@localhost:5432/jusscale_e2e?schema=public",
+    });
+    const withE2e = await import("@/lib/env");
+    expect(withE2e.env.E2E_DATABASE_URL).toBe(
+      "postgresql://jusscale:jusscale@localhost:5432/jusscale_e2e?schema=public",
+    );
+  });
+
+  it("rejeita E2E_DATABASE_URL que não seja PostgreSQL", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "test",
+      E2E_DATABASE_URL: "mysql://localhost:3306/jusscale_e2e",
     });
 
     await expect(import("@/lib/env")).rejects.toThrow(

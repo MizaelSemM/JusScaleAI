@@ -19,11 +19,11 @@ Um advogado consegue **cadastrar cliente → criar atendimento → gerar link de
 - **21/12/2026** — Decisões de link público, token hash-only, exceção P-12, contexto público e rate limit (Tarefa 007) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **22/12/2026** — Decisões de envio público de respostas, uploads privados S3, idempotência, magic bytes, auditoria pública e expurgo (Tarefa 008) registradas em `.notes/000-decisoes-tecnicas.md`.
 - **23/12/2026** — Correções da Tarefa 008 (teste de integração do rate limit restaurado, vetor SigV4 conhecido e download via redirect 302 assinado) registradas em `.notes/000-decisoes-tecnicas.md`.
-- Decisões de produto da seção 17 do PRD (D-01 a D-13): pendentes.
+- Decisões de produto da seção 17 do PRD: D-04, D-05, D-06, D-10, D-12 e D-13 fechadas para este ciclo em `.notes/000-decisoes-tecnicas.md`; D-01, D-02, D-03, D-07, D-08, D-09 e D-11 permanecem pendentes (fora desta rodada).
 
 ## Em Progresso
 
-- Nada no momento.
+- [ ] 009-coleta-e2e-seguranca — 009.1 concluída em 24/12/2026 (base E2E com `E2E_DATABASE_URL` dedicado, validação fail-closed de isolamento, cleanup por marcador `[E2E]`/`@e2e.jusscale.test`, pré-requisito de build, revisão/aceite do WIP de `public-links.ts` e scripts E2E); 009.2–009.4 nesta rodada; 009.5–009.9 pendentes.
 
 ## Aguardando terceiros
 

@@ -331,7 +331,10 @@ async function resolvePublicLinkInternal(
     });
 
     if (existingResponse && !options.allowSubmitted) {
-      return null;
+      // Link já respondido recebe a mesma resposta genérica e o mesmo custo
+      // (contagem token_invalid + atraso progressivo) de token inválido,
+      // evitando diferença observável por timing/rate limit.
+      return rejectUnavailable(ip);
     }
 
     if (options.recordAccess !== false && !existingResponse) {

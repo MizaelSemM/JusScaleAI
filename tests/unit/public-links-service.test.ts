@@ -304,13 +304,25 @@ describe("server/services/public-links", () => {
     expect(await resolvePublicLink("token")).toBeNull();
   });
 
-  it("retorna null quando o link já recebeu resposta", async () => {
+  it("retorna null com o mesmo custo de token inválido quando o link já recebeu resposta", async () => {
     db.formResponse.findFirst.mockResolvedValueOnce({
       submittedAt: new Date("2026-12-21T13:00:00.000Z"),
     });
 
-    expect(await resolvePublicLink("token-ja-enviado")).toBeNull();
+    const ip = "198.51.100.77";
+    expect(await resolvePublicLink("token-ja-enviado", { ip })).toBeNull();
     expect(db.collectionLink.update).not.toHaveBeenCalled();
+
+    // A tentativa conta em token_invalid (mesmo bloqueio de link inválido).
+    expect(mocks.prismaBase.rateLimitCounter.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          scope_keyHash_windowStart: expect.objectContaining({
+            scope: "token_invalid",
+          }),
+        }),
+      }),
+    );
   });
 
   it("executa handler no contexto público revalidando link já concluído quando permitido", async () => {
