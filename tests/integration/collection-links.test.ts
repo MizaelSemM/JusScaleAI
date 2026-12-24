@@ -2,7 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { prismaBase } from "@/lib/prisma";
 import { hashCollectionToken } from "@/lib/collection-token";
 import { runWithTenant, type TenantContext } from "@/lib/tenant-context";
-import { MatterArchivedError } from "@/server/errors";
+import {
+  CollectionLinkNotFoundError,
+  FormNotPublishedError,
+  MatterArchivedError,
+  MatterNotFoundError,
+} from "@/server/errors";
 import {
   createCollectionLink,
   listCollectionLinksForMatter,
@@ -306,8 +311,11 @@ describe("Links públicos de coleta com Postgres real", () => {
     }
   });
 
-  it("isola organizações e rejeita FK composta cross-tenant", async () => {
+  it("isola organizações, bloqueia gestão cross-tenant e rejeita FKs compostas", async () => {
     let tokenA = "";
+    let linkAId = "";
+    let matterAId = "";
+    let versionAId = "";
     let matterBId = "";
     let versionBId = "";
 
@@ -316,6 +324,9 @@ describe("Links públicos de coleta com Postgres real", () => {
       const { formVersionId } = await createPublishedForm();
       const created = await createCollectionLink({ matterId, formVersionId });
       tokenA = created.token;
+      linkAId = created.link.id;
+      matterAId = matterId;
+      versionAId = formVersionId;
     });
 
     await runWithTenant(contextOwnerB, async () => {
@@ -324,14 +335,81 @@ describe("Links públicos de coleta com Postgres real", () => {
       matterBId = matterId;
       versionBId = formVersionId;
 
-      // link da org A não resolve nada na org B (token é secreto por org)
+      // Link da org A é público por token, mas a org B não lista, cria nem
+      // revoga recursos da org A.
       expect(await resolvePublicLink(tokenA)).not.toBeNull();
       const links = await listCollectionLinksForMatter(matterId);
       expect(links).toHaveLength(0);
+
+      await expect(listCollectionLinksForMatter(matterAId)).rejects.toBeInstanceOf(
+        MatterNotFoundError,
+      );
+      await expect(
+        revokeCollectionLink({ linkId: linkAId }),
+      ).rejects.toBeInstanceOf(CollectionLinkNotFoundError);
+      await expect(
+        createCollectionLink({
+          matterId: matterAId,
+          formVersionId: versionAId,
+        }),
+      ).rejects.toBeInstanceOf(MatterNotFoundError);
+      await expect(
+        createCollectionLink({
+          matterId: matterBId,
+          formVersionId: versionAId,
+        }),
+      ).rejects.toBeInstanceOf(FormNotPublishedError);
     });
 
     const viewA = await resolvePublicLink(tokenA);
     expect(viewA?.organizationName).toBe(`Links Org A ${suffix}`);
+    expect(
+      await prismaBase.collectionLink.findUniqueOrThrow({
+        where: { id: linkAId },
+        select: { status: true, revokedAt: true },
+      }),
+    ).toEqual({ status: "ATIVO", revokedAt: null });
+
+    // Cada FK composta (atendimento e versão do formulário) precisa pertencer
+    // à mesma organização, mesmo com a outra ponta válida.
+    await expect(
+      prismaBase.collectionLink.create({
+        data: {
+          organizationId: orgAId,
+          matterId: matterAId,
+          formVersionId: versionBId,
+          tokenHash: `cross-1-${suffix}`,
+          expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+          createdByUserId: ownerAId,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await expect(
+      prismaBase.collectionLink.create({
+        data: {
+          organizationId: orgAId,
+          matterId: matterBId,
+          formVersionId: versionAId,
+          tokenHash: `cross-2-${suffix}`,
+          expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+          createdByUserId: ownerAId,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await expect(
+      prismaBase.collectionLink.create({
+        data: {
+          organizationId: orgBId,
+          matterId: matterAId,
+          formVersionId: versionAId,
+          tokenHash: `cross-3-${suffix}`,
+          expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+          createdByUserId: ownerBId,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
 
     await expect(
       prismaBase.collectionLink.create({
@@ -339,7 +417,7 @@ describe("Links públicos de coleta com Postgres real", () => {
           organizationId: orgAId,
           matterId: matterBId,
           formVersionId: versionBId,
-          tokenHash: `cross-1-${suffix}`,
+          tokenHash: `cross-4-${suffix}`,
           expiresAt: new Date("2099-01-01T00:00:00.000Z"),
           createdByUserId: ownerAId,
         },
@@ -352,12 +430,16 @@ describe("Links públicos de coleta com Postgres real", () => {
           organizationId: orgBId,
           matterId: matterBId,
           formVersionId: versionBId,
-          tokenHash: `cross-2-${suffix}`,
+          tokenHash: `cross-5-${suffix}`,
           expiresAt: new Date("2099-01-01T00:00:00.000Z"),
           createdByUserId: ownerBId,
         },
       }),
-    ).resolves.toMatchObject({ organizationId: orgBId });
+    ).resolves.toMatchObject({
+      organizationId: orgBId,
+      matterId: matterBId,
+      formVersionId: versionBId,
+    });
   });
 
   it("MEMBER cria e revoga links; exige atendimento ativo e formulário publicado", async () => {

@@ -181,6 +181,7 @@ async function uploadAndConfirm(
     fileName: string;
     mimeType: string;
     bytes: Uint8Array;
+    organizationId?: string;
   },
 ) {
   const started = await startValidUpload(token, options);
@@ -997,7 +998,206 @@ describe("Coleta pública — respostas e uploads com Postgres real", () => {
       expect(await getResponseForMatter(matterB!.matterId)).toBeNull();
       expect(await listFilesForMatter(matterB!.matterId)).toEqual([]);
     });
+
+    // fileId alheio não pode ser vinculado à resposta do link da org B,
+    // mesmo com o token público válido e arquivo da mesma extensão.
+    const fileB = await uploadAndConfirm(matterB!.token, {
+      fieldId: "documentos",
+      fileName: "Documento B.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+      organizationId: orgBId,
+    });
+    await expect(
+      submitResponse(matterB!.token, {
+        submissionKey: matterB!.submissionKey,
+        answers: { nome: "Cliente B", documentos: [pdf.fileId] },
+      }),
+    ).rejects.toBeInstanceOf(InvalidSubmissionError);
+    expect(
+      await prismaBase.formResponse.count({
+        where: { collectionLinkId: matterB!.linkId },
+      }),
+    ).toBe(0);
+
+    const submittedB = await submitResponse(matterB!.token, {
+      submissionKey: matterB!.submissionKey,
+      answers: { nome: "Cliente B", documentos: [fileB.fileId] },
+    });
+    const storedB = await prismaBase.formResponse.findUniqueOrThrow({
+      where: { id: submittedB.responseId },
+      select: { organizationId: true, matterId: true },
+    });
+    expect(storedB).toEqual({
+      organizationId: orgBId,
+      matterId: matterB!.matterId,
+    });
+    const storedFileA = await prismaBase.uploadedFile.findUniqueOrThrow({
+      where: { id: pdf.fileId },
+      select: { organizationId: true, responseId: true },
+    });
+    expect(storedFileA).toEqual({
+      organizationId: orgAId,
+      responseId: submitted.responseId,
+    });
     expect(submitted.responseId).toBeTruthy();
+  });
+
+  it("rejeita FKs compostas cross-tenant de FormResponse e UploadedFile", async () => {
+    let setupA: Awaited<ReturnType<typeof setupLink>>;
+    let setupB: Awaited<ReturnType<typeof setupLink>>;
+    let freeLinkAId = "";
+    let freeLinkBId = "";
+
+    await runWithTenant(contextOwnerA, async () => {
+      setupA = await setupLink(contextOwnerA);
+      const extra = await createCollectionLink({
+        matterId: setupA.matterId,
+        formVersionId: setupA.formVersionId,
+      });
+      freeLinkAId = extra.link.id;
+    });
+
+    await runWithTenant(contextOwnerB, async () => {
+      setupB = await setupLink(contextOwnerB);
+      const extra = await createCollectionLink({
+        matterId: setupB.matterId,
+        formVersionId: setupB.formVersionId,
+      });
+      freeLinkBId = extra.link.id;
+    });
+
+    const fileA = await uploadAndConfirm(setupA!.token, {
+      fieldId: "documentos",
+      fileName: "Contrato A.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+    });
+    const responseA = await submitResponse(setupA!.token, {
+      submissionKey: setupA!.submissionKey,
+      answers: { nome: "Cliente A", documentos: [fileA.fileId] },
+    });
+
+    const fileB = await uploadAndConfirm(setupB!.token, {
+      fieldId: "documentos",
+      fileName: "Contrato B.pdf",
+      mimeType: "application/pdf",
+      bytes: PDF_BYTES,
+      organizationId: orgBId,
+    });
+    const responseB = await submitResponse(setupB!.token, {
+      submissionKey: setupB!.submissionKey,
+      answers: { nome: "Cliente B", documentos: [fileB.fileId] },
+    });
+
+    // FormResponse: link, atendimento e versão do formulário precisam ser da
+    // mesma organização. Cada caso tem apenas uma FK cruzada e as demais válidas.
+    const crossResponses = [
+      {
+        organizationId: orgAId,
+        collectionLinkId: freeLinkBId,
+        matterId: setupA!.matterId,
+        formVersionId: setupA!.formVersionId,
+      },
+      {
+        organizationId: orgAId,
+        collectionLinkId: freeLinkAId,
+        matterId: setupB!.matterId,
+        formVersionId: setupA!.formVersionId,
+      },
+      {
+        organizationId: orgAId,
+        collectionLinkId: freeLinkAId,
+        matterId: setupA!.matterId,
+        formVersionId: setupB!.formVersionId,
+      },
+      {
+        organizationId: orgBId,
+        collectionLinkId: freeLinkAId,
+        matterId: setupB!.matterId,
+        formVersionId: setupB!.formVersionId,
+      },
+      {
+        organizationId: orgBId,
+        collectionLinkId: freeLinkBId,
+        matterId: setupA!.matterId,
+        formVersionId: setupB!.formVersionId,
+      },
+      {
+        organizationId: orgBId,
+        collectionLinkId: freeLinkBId,
+        matterId: setupB!.matterId,
+        formVersionId: setupA!.formVersionId,
+      },
+    ];
+
+    for (const [index, data] of crossResponses.entries()) {
+      await expect(
+        prismaBase.formResponse.create({
+          data: {
+            ...data,
+            answers: { nome: "Tentativa cross-tenant" },
+            submissionKeyHash: `cross-fr-${index}-${suffix}-${Date.now()}`,
+          },
+        }),
+      ).rejects.toMatchObject({ code: "P2003" });
+    }
+
+    // UploadedFile: link e resposta (quando presente) precisam ser da mesma
+    // organização; cada caso cruza apenas uma das FKs.
+    const crossFiles = [
+      {
+        organizationId: orgAId,
+        collectionLinkId: freeLinkBId,
+        responseId: responseA.responseId,
+      },
+      {
+        organizationId: orgAId,
+        collectionLinkId: freeLinkAId,
+        responseId: responseB.responseId,
+      },
+      {
+        organizationId: orgBId,
+        collectionLinkId: freeLinkAId,
+        responseId: responseB.responseId,
+      },
+      {
+        organizationId: orgBId,
+        collectionLinkId: freeLinkBId,
+        responseId: responseA.responseId,
+      },
+    ];
+
+    for (const [index, data] of crossFiles.entries()) {
+      await expect(
+        prismaBase.uploadedFile.create({
+          data: {
+            ...data,
+            fieldId: "documentos",
+            storageKey: `cross-file-${index}-${suffix}-${Date.now()}`,
+            originalName: `cross-${index}.pdf`,
+            mimeType: "application/pdf",
+            sizeBytes: PDF_BYTES.byteLength,
+            status: "PENDENTE",
+          },
+        }),
+      ).rejects.toMatchObject({ code: "P2003" });
+    }
+
+    expect(
+      await prismaBase.formResponse.count({
+        where: {
+          matterId: { in: [setupA!.matterId, setupB!.matterId] },
+        },
+      }),
+    ).toBe(2);
+    expect(
+      await prismaBase.uploadedFile.count({
+        where: {
+          collectionLinkId: { in: [freeLinkAId, freeLinkBId] },
+        },
+      }),
+    ).toBe(0);
   });
 
   it("sanitiza o nome original, gera storageKey sem o nome e vincula arquivos ao campo correto", async () => {
