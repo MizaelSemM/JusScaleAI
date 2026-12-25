@@ -310,12 +310,17 @@ async function resolvePublicLinkInternal(
             name: true,
             description: true,
             status: true,
+            archivedAt: true,
           },
         },
       },
     });
 
-    if (!version || version.form.status !== "PUBLICADO") {
+    if (
+      !version ||
+      version.form.status === "ARQUIVADO" ||
+      version.form.archivedAt !== null
+    ) {
       return rejectUnavailable(ip);
     }
 

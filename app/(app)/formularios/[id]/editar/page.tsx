@@ -187,7 +187,9 @@ async function EditarFormularioContent({
           description={
             form.status === "PUBLICADO"
               ? "Este formulário está publicado. Ao salvar, as alterações viram um novo rascunho e só entram em uma nova versão ao publicar novamente."
-              : "Edite os dados e campos do rascunho. As versões já publicadas permanecem imutáveis."
+              : form.currentVersion > 0
+                ? "Há alterações não publicadas. A última versão publicada continua ativa nas coletas até você publicar uma nova versão."
+                : "Edite os dados e campos do rascunho. As versões já publicadas permanecem imutáveis."
           }
           submitLabel="Salvar rascunho"
           cancelHref={detailHref}
