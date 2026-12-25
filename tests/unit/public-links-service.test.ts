@@ -179,7 +179,12 @@ describe("server/services/public-links", () => {
     });
     db.formVersion.findFirst.mockResolvedValue({
       definition,
-      form: { name: "Coleta", description: "Descrição", status: "PUBLICADO" },
+      form: {
+        name: "Coleta",
+        description: "Descrição",
+        status: "PUBLICADO",
+        archivedAt: null,
+      },
     });
     db.formResponse.findFirst.mockResolvedValue(null);
     db.collectionLink.update.mockResolvedValue({ id: "link-1" });
@@ -287,19 +292,54 @@ describe("server/services/public-links", () => {
     expect(db.collectionLink.update).not.toHaveBeenCalled();
   });
 
-  it("não resolve dados quando o formulário não está publicado ou a definição é inválida", async () => {
+  it("resolve versão publicada mesmo com alterações não publicadas e bloqueia formulário arquivado ou definição inválida", async () => {
+    db.formVersion.findFirst.mockResolvedValueOnce({
+      definition,
+      form: {
+        name: "Coleta",
+        description: null,
+        status: "RASCUNHO",
+        archivedAt: null,
+      },
+    });
+    await expect(resolvePublicLink("token")).resolves.toMatchObject({
+      formName: "Coleta",
+      definition,
+    });
+
     db.formVersion.findFirst.mockResolvedValueOnce(null);
     expect(await resolvePublicLink("token")).toBeNull();
 
     db.formVersion.findFirst.mockResolvedValueOnce({
       definition,
-      form: { name: "Coleta", description: null, status: "RASCUNHO" },
+      form: {
+        name: "Coleta",
+        description: null,
+        status: "ARQUIVADO",
+        archivedAt: now,
+      },
+    });
+    expect(await resolvePublicLink("token")).toBeNull();
+
+    db.formVersion.findFirst.mockResolvedValueOnce({
+      definition,
+      form: {
+        name: "Coleta",
+        description: null,
+        status: "RASCUNHO",
+        archivedAt: now,
+      },
     });
     expect(await resolvePublicLink("token")).toBeNull();
 
     db.formVersion.findFirst.mockResolvedValueOnce({
       definition: { fields: [{ id: "x", type: "TIPO_INVALIDO" }] },
-      form: { name: "Coleta", description: null, status: "PUBLICADO" },
+      form: {
+        name: "Coleta",
+        description: null,
+        status: "PUBLICADO",
+        archivedAt: null,
+      },
     });
     expect(await resolvePublicLink("token")).toBeNull();
   });

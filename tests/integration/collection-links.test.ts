@@ -11,6 +11,7 @@ import {
 import {
   createCollectionLink,
   listCollectionLinksForMatter,
+  listPublishedFormVersions,
   revokeCollectionLink,
 } from "@/server/services/collection-links";
 import { resolvePublicLink as resolvePublicLinkService } from "@/server/services/public-links";
@@ -20,7 +21,12 @@ import {
   changeStatus,
   createMatter,
 } from "@/server/services/matters";
-import { createForm, publishForm } from "@/server/services/forms";
+import {
+  archiveForm,
+  createForm,
+  publishForm,
+  updateDraft,
+} from "@/server/services/forms";
 
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -440,6 +446,180 @@ describe("Links públicos de coleta com Postgres real", () => {
       matterId: matterBId,
       formVersionId: versionBId,
     });
+  });
+
+  it("mantém a última versão publicada disponível após editar e bloqueia só ao arquivar", async () => {
+    const formName = `Coleta editada ${suffix}`;
+    const editedDefinition = {
+      fields: [
+        {
+          id: "nome",
+          type: "TEXTO_CURTO",
+          label: "Nome completo atualizado",
+          helpText: null,
+          required: true,
+          order: 0,
+        },
+      ],
+    };
+    let formId = "";
+    let version1Id = "";
+    let version2Id = "";
+    let matterId = "";
+    let tokenExisting = "";
+    let tokenNew = "";
+
+    await runWithTenant(contextOwnerA, async () => {
+      const active = await createActiveMatter();
+      matterId = active.matterId;
+
+      const form = await createForm({
+        name: formName,
+        definition: DEFINITION,
+      });
+      formId = form.id;
+
+      const published = await publishForm(form.id);
+      version1Id = published.latestVersion?.id ?? "";
+
+      const existing = await createCollectionLink({
+        matterId,
+        formVersionId: version1Id,
+      });
+      tokenExisting = existing.token;
+    });
+
+    expect(await resolvePublicLink(tokenExisting)).not.toBeNull();
+
+    await runWithTenant(contextOwnerA, async () => {
+      const edited = await updateDraft(formId, {
+        name: formName,
+        description: "Alterações ainda não publicadas",
+        area: "Cível",
+        definition: editedDefinition,
+      });
+
+      expect(edited.status).toBe("RASCUNHO");
+      expect(edited.currentVersion).toBe(1);
+
+      const options = await listPublishedFormVersions();
+      expect(options).toContainEqual({
+        id: version1Id,
+        name: `${formName} · v1`,
+      });
+
+      const newLink = await createCollectionLink({
+        matterId,
+        formVersionId: version1Id,
+      });
+      tokenNew = newLink.token;
+    });
+
+    // A v1 publicada continua servindo tanto o link antigo quanto o novo,
+    // sem usar o rascunho editado.
+    expect((await resolvePublicLink(tokenExisting))?.definition).toEqual(
+      DEFINITION,
+    );
+    expect((await resolvePublicLink(tokenNew))?.definition).toEqual(DEFINITION);
+
+    await runWithTenant(contextOwnerA, async () => {
+      const publishedV2 = await publishForm(formId);
+      version2Id = publishedV2.latestVersion?.id ?? "";
+
+      expect(publishedV2.status).toBe("PUBLICADO");
+      expect(publishedV2.currentVersion).toBe(2);
+
+      const options = await listPublishedFormVersions();
+      expect(options).toContainEqual({
+        id: version2Id,
+        name: `${formName} · v2`,
+      });
+      expect(options).not.toContainEqual({
+        id: version1Id,
+        name: `${formName} · v1`,
+      });
+    });
+
+    expect(await resolvePublicLink(tokenExisting)).not.toBeNull();
+
+    await runWithTenant(contextOwnerA, async () => {
+      await archiveForm(formId);
+
+      const options = await listPublishedFormVersions();
+      expect(options).not.toContainEqual({
+        id: version2Id,
+        name: `${formName} · v2`,
+      });
+
+      await expect(
+        createCollectionLink({
+          matterId,
+          formVersionId: version2Id,
+        }),
+      ).rejects.toBeInstanceOf(FormNotPublishedError);
+    });
+
+    expect(await resolvePublicLink(tokenExisting)).toBeNull();
+  });
+
+  it("arquivar bloqueia links e opções mesmo com alterações não publicadas", async () => {
+    const formName = `Coleta arquivada com rascunho ${suffix}`;
+    let formId = "";
+    let versionId = "";
+    let matterId = "";
+    let token = "";
+
+    await runWithTenant(contextOwnerA, async () => {
+      const active = await createActiveMatter();
+      matterId = active.matterId;
+
+      const form = await createForm({
+        name: formName,
+        definition: DEFINITION,
+      });
+      formId = form.id;
+
+      const published = await publishForm(form.id);
+      versionId = published.latestVersion?.id ?? "";
+
+      const link = await createCollectionLink({
+        matterId,
+        formVersionId: versionId,
+      });
+      token = link.token;
+    });
+
+    expect(await resolvePublicLink(token)).not.toBeNull();
+
+    await runWithTenant(contextOwnerA, async () => {
+      const edited = await updateDraft(formId, {
+        name: formName,
+        description: "Alterações ainda não publicadas",
+        area: "Cível",
+        definition: DEFINITION,
+      });
+      expect(edited.status).toBe("RASCUNHO");
+      expect(edited.currentVersion).toBe(1);
+
+      await archiveForm(formId);
+    });
+
+    await runWithTenant(contextOwnerA, async () => {
+      const options = await listPublishedFormVersions();
+      expect(options).not.toContainEqual({
+        id: versionId,
+        name: `${formName} · v1`,
+      });
+
+      await expect(
+        createCollectionLink({
+          matterId,
+          formVersionId: versionId,
+        }),
+      ).rejects.toBeInstanceOf(FormNotPublishedError);
+    });
+
+    expect(await resolvePublicLink(token)).toBeNull();
   });
 
   it("MEMBER cria e revoga links; exige atendimento ativo e formulário publicado", async () => {

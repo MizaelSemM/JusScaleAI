@@ -94,7 +94,12 @@ describe("server/services/collection-links", () => {
     });
     db.formVersion.findFirst.mockResolvedValue({
       id: "version-1",
-      form: { id: "form-1", name: "Coleta", status: "PUBLICADO" },
+      form: {
+        id: "form-1",
+        name: "Coleta",
+        status: "PUBLICADO",
+        archivedAt: null,
+      },
     });
     db.collectionLink.create.mockResolvedValue(linkRecord);
     db.collectionLink.findFirst.mockResolvedValue(linkWithVersion);
@@ -191,7 +196,7 @@ describe("server/services/collection-links", () => {
     expect(db.collectionLink.create).not.toHaveBeenCalled();
   });
 
-  it("exige formulário publicado e versão existente", async () => {
+  it("exige versão existente e bloqueia formulário arquivado", async () => {
     db.formVersion.findFirst.mockResolvedValueOnce(null);
     await expect(
       createCollectionLink({
@@ -202,7 +207,28 @@ describe("server/services/collection-links", () => {
 
     db.formVersion.findFirst.mockResolvedValueOnce({
       id: "version-1",
-      form: { id: "form-1", name: "Coleta", status: "RASCUNHO" },
+      form: {
+        id: "form-1",
+        name: "Coleta",
+        status: "ARQUIVADO",
+        archivedAt: now,
+      },
+    });
+    await expect(
+      createCollectionLink({
+        matterId: "matter-1",
+        formVersionId: "version-1",
+      }),
+    ).rejects.toBeInstanceOf(FormNotPublishedError);
+
+    db.formVersion.findFirst.mockResolvedValueOnce({
+      id: "version-1",
+      form: {
+        id: "form-1",
+        name: "Coleta",
+        status: "RASCUNHO",
+        archivedAt: now,
+      },
     });
     await expect(
       createCollectionLink({
@@ -211,6 +237,26 @@ describe("server/services/collection-links", () => {
       }),
     ).rejects.toBeInstanceOf(FormNotPublishedError);
     expect(db.collectionLink.create).not.toHaveBeenCalled();
+  });
+
+  it("aceita versão publicada de formulário com alterações não publicadas", async () => {
+    db.formVersion.findFirst.mockResolvedValueOnce({
+      id: "version-1",
+      form: {
+        id: "form-1",
+        name: "Coleta",
+        status: "RASCUNHO",
+        archivedAt: null,
+      },
+    });
+
+    await expect(
+      createCollectionLink({
+        matterId: "matter-1",
+        formVersionId: "version-1",
+      }),
+    ).resolves.toMatchObject({ link: { status: "ATIVO" } });
+    expect(db.collectionLink.create).toHaveBeenCalledTimes(1);
   });
 
   it("recusa datas fora do intervalo permitido", async () => {
@@ -229,7 +275,11 @@ describe("server/services/collection-links", () => {
       { id: "version-1", name: "Coleta · v1" },
     ]);
     expect(db.form.findMany).toHaveBeenCalledWith({
-      where: { status: "PUBLICADO" },
+      where: {
+        currentVersion: { gt: 0 },
+        status: { not: "ARQUIVADO" },
+        archivedAt: null,
+      },
       select: { id: true, name: true, currentVersion: true },
       orderBy: [{ name: "asc" }],
     });
@@ -237,6 +287,17 @@ describe("server/services/collection-links", () => {
       where: { formId: { in: ["form-1"] } },
       select: { id: true, formId: true, version: true },
     });
+
+    db.form.findMany.mockResolvedValueOnce([
+      { id: "form-2", name: "Outra coleta", currentVersion: 2 },
+    ]);
+    db.formVersion.findMany.mockResolvedValueOnce([
+      { id: "version-1", formId: "form-2", version: 1 },
+      { id: "version-2", formId: "form-2", version: 2 },
+    ]);
+    await expect(listPublishedFormVersions()).resolves.toEqual([
+      { id: "version-2", name: "Outra coleta · v2" },
+    ]);
 
     await expect(listCollectionLinksForMatter("matter-1")).resolves.toEqual([
       {

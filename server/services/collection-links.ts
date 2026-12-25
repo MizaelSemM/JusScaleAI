@@ -64,7 +64,11 @@ export async function listPublishedFormVersions(): Promise<
 > {
   const db = tenantDb();
   const forms = await db.form.findMany({
-    where: { status: "PUBLICADO" },
+    where: {
+      currentVersion: { gt: 0 },
+      status: { not: "ARQUIVADO" },
+      archivedAt: null,
+    },
     select: { id: true, name: true, currentVersion: true },
     orderBy: [{ name: "asc" }],
   });
@@ -80,12 +84,17 @@ export async function listPublishedFormVersions(): Promise<
     select: { id: true, formId: true, version: true },
   });
 
-  const versionsByForm = new Map(
-    versions.map((version) => [version.formId, version]),
+  const versionsByFormAndNumber = new Map(
+    versions.map((version) => [
+      `${version.formId}:${version.version}`,
+      version,
+    ]),
   );
 
   return forms.flatMap((form) => {
-    const version = versionsByForm.get(form.id);
+    const version = versionsByFormAndNumber.get(
+      `${form.id}:${form.currentVersion}`,
+    );
 
     if (!version) {
       return [];
@@ -163,7 +172,12 @@ export async function createCollectionLink(
       where: { id: data.formVersionId },
       include: {
         form: {
-          select: { id: true, name: true, status: true },
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            archivedAt: true,
+          },
         },
       },
     });
@@ -172,7 +186,10 @@ export async function createCollectionLink(
       throw new FormNotPublishedError();
     }
 
-    if (formVersion.form.status !== "PUBLICADO") {
+    if (
+      formVersion.form.status === "ARQUIVADO" ||
+      formVersion.form.archivedAt !== null
+    ) {
       throw new FormNotPublishedError();
     }
 

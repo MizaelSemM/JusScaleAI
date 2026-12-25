@@ -33,6 +33,10 @@
 
 ---
 
+## 📝 Correção (25/12/2026 — formulário publicado editado)
+
+- Editar um formulário publicado mantém `status = RASCUNHO` com `currentVersion` da última versão publicada; a disponibilidade para coletas passa a ser derivada de `currentVersion > 0` e do não arquivamento, então `listPublishedFormVersions`, `createCollectionLink` e `resolvePublicLink` continuam usando a última versão publicada e preservam links já enviados até o arquivamento. Sem migration. Detalhes em `.notes/023-correcao-form-publicado.md`.
+
 ## 📝 Registro (20/12/2026 — concluída)
 
 - **Schema e migration:** `Form` mapeado para `forms` e `FormVersion` para `form_versions`. `FormVersion` é imutável no banco via trigger (bloqueia UPDATE/DELETE/TRUNCATE com `P0001`); o rascunho de edição fica em `Form.draft_definition` (Json). Publicar valida a definição (`formDefinitionSchema`), exige ≥ 1 campo, cria `FormVersion` com `version = currentVersion + 1`, atualiza `status` para `PUBLICADO` e `currentVersion` para a nova versão, e grava a definição validada no `draft_definition`. Editar um formulário publicado volta o status para `RASCUNHO` mantendo `currentVersion` da última versão publicada. Arquivamento (`ARQUIVADO` + `archivedAt`) é idempotente e só pode ser desfeito por exclusão lógica futura (020). A FK composta `(form_id, organization_id) → forms(id, organization_id)` com `ON DELETE RESTRICT` impede `FormVersion` de apontar para `Form` de outra organização.

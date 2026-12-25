@@ -1,7 +1,7 @@
 # PRD — JusScale AI
 
-**Versão:** 0.1 (rascunho para validação) · **Status:** proposta de MVP — decisões de produto ainda precisam ser validadas com advogados
-**Origem:** `jusscale-ai-plano-desenvolvimento.md` · **Molde técnico e de processo:** Tervian
+**Versão:** 0.2 (rascunho para validação; incorpora `.notes/plano-de-acao.md` em 25/12/2026) · **Status:** proposta de MVP — decisões de produto ainda precisam ser validadas com advogados
+**Origem:** `jusscale-ai-plano-desenvolvimento.md` · **Plano do próximo ciclo:** `.notes/plano-de-acao.md` (seção 16.1) · **Molde técnico e de processo:** Tervian
 
 > Este arquivo mora na raiz do repositório (`PRD.md`) e é a **fonte** do planejamento.
 > Fluxo: `PRD.md` → `.notes/000-decisoes-tecnicas.md` → `.notes/001…0NN-*.md` (uma tarefa/módulo por arquivo) → `.notes/todo.md` (quadro).
@@ -26,7 +26,7 @@
 13. Fluxos técnicos (Coleta, Documentos IA, Análise IA)
 14. Testes e CI
 15. Processo de trabalho e `.notes/`
-16. Roadmap: fases, tarefas e critérios de pronto
+16. Roadmap: fases, tarefas e critérios de pronto (inclui 16.1 — plano do próximo ciclo)
 17. Decisões pendentes
 18. Riscos
 19. Glossário
@@ -59,6 +59,8 @@
 
 **Estratégia:** entrevistar **pelo menos 10 profissionais** antes de congelar o escopo; buscar padrões de problema, não elogios à ideia; validar um protótipo de coleta + CRM + documentos com escritórios-piloto.
 
+**Próximo ciclo (incorporado em 25/12/2026):** em paralelo à Fase 0 do plano do próximo ciclo (seção 16.1), rodar uma rodada inicial com **3 a 5 advogados**, de preferência de áreas diferentes, antes de construir a Fase 3 (kit em Word): mostrar o link de coleta e um kit montado à mão com dados fictícios; perguntar como fazem hoje, quanto tempo leva e o que já pagam; pedir um compromisso concreto, como um teste com prazo ou uma proposta de preço. **Decisão:** se a maioria não quiser usar o kit no próximo cliente, revisar a Fase 3 antes de desenvolver. Essa rodada antecipa parte de `010-validacao-pilotos`; a meta de pelo menos 10 profissionais continua válida. Até o fim da Fase 1 (segurança/LGPD), validações e demonstrações usam somente dados fictícios.
+
 **Personas iniciais (a confirmar)**
 
 | Persona | Contexto | Dor principal |
@@ -78,7 +80,12 @@
 | Tempo até primeira coleta | Cadastro → primeiro link gerado | A definir |
 | Uso recorrente | Escritórios com ≥1 coleta por semana | A definir |
 | Valor percebido | Entrevistas com pilotos (qualitativo) | ≥ N pilotos dispostos a pagar |
+| Conclusão do formulário (próximo ciclo) | Envios ÷ links abertos | A definir (medir linha de base primeiro) |
+| Tempo de coleta (próximo ciclo) | Do link gerado à resposta recebida | A definir (medir linha de base primeiro) |
+| Tempo até o kit (próximo ciclo) | Da resposta ao documento gerado | A definir (medir linha de base primeiro) |
+| Edição manual (próximo ciclo) | Documentos que precisaram de correção de dados | A definir (medir linha de base primeiro) |
 
+> A primeira medição de cada métrica serve de linha de base; as metas saem dela. O plano do próximo ciclo usa “Uso recorrente” como “escritórios que geram coleta toda semana” (equivalente à métrica já listada).
 > Eventos de analytics (PostHog) nunca carregam conteúdo de documentos nem dados pessoais — apenas eventos de produto (RNF-09).
 
 ## 4. Princípios de produto
@@ -103,7 +110,7 @@
 | 4 | Análise IA | Extrair e resumir informações de documentos |
 | 5 | Assistente Jurídico IA | Apoiar o profissional com contexto e fontes autorizadas |
 
-> Ordem de **construção**: Fundação → CRM → Coleta → *marco de validação* → Documentos IA → Análise IA → Assistente → Endurecimento/piloto (ver seção 16). A ordem das fases 5–7 pode mudar conforme o aprendido nos pilotos.
+> Ordem de **construção** do roadmap longo: Fundação → CRM → Coleta → *marco de validação* → Documentos IA → Análise IA → Assistente → Endurecimento/piloto (ver seção 16). A ordem das fases 5–7 pode mudar conforme o aprendido nos pilotos. Para o **próximo ciclo**, vale a ordem e os critérios da seção 16.1 (Fases 0–5 do plano incorporado), com o recorte Word do kit de documentos como prioridade e a leitura assistida de documentos ao final.
 
 ### 5.2. Pós-MVP
 
@@ -113,9 +120,22 @@
 
 ### 5.3. Fora do escopo do MVP
 
-Integração com API do WhatsApp · app mobile nativo · integração com tribunais · protocolo automático de processos · assinatura eletrônica própria · financeiro completo · agenda avançada · gestão avançada de equipe · treinamento de modelo de IA próprio.
+Integração com API do WhatsApp · app mobile nativo · integração com tribunais · protocolo automático de processos · assinatura eletrônica própria · financeiro completo · agenda avançada · gestão avançada de equipe · treinamento de modelo de IA próprio. Também ficam fora do próximo ciclo: processos e publicações e prazos e agenda.
 
-**Regra de escopo:** não adicionar funcionalidade fora das seções 5.1 e 7. O que está em 5.3 fica de fora.
+### 5.4. Escopo do próximo ciclo (incorporado em 25/12/2026)
+
+Entram como prioridade do próximo ciclo, detalhados e mapeados na seção 16.1:
+
+- **Fase 0 — Destravar o uso:** erro por campo no formulário público; Painel com totais e itens recentes; bloqueio de publicação sem campos; fuso único; busca sem diferenciar acentos; máscara de telefone e aviso de nome repetido; confirmação antes de arquivar/revogar; acabamentos de usabilidade/auditoria; medição de tempos.
+- **Fase 1 — Segurança e LGPD (antecipada):** testes de isolamento e upload; aviso de privacidade no formulário público com versão registrada na resposta; base legal por finalidade (revisão jurídica); retenção e exclusão; backup/restauração testado; fluxo público em celular real.
+- **Fase 2 — Qualificação completa:** cadastro PF completo, PJ e representante, representante de menor/incapaz, dados do escritório/advogados, mapeamento campo → cadastro, conferência antes de gravar e modelos PF/PJ.
+- **Fase 3 — Kit de documentos em Word:** três modelos (procuração, contrato de honorários e declaração de hipossuficiência, esta opcional por atendimento), dados do atendimento, geração em Word com formatação preservada, valor por extenso/numeração, bloqueio de documento incompleto e histórico de gerações. PDF, editor de modelos e IA de documentos ampla permanecem no roadmap longo (seção 16, Fase 5).
+- **Fase 4 — Avisos e acompanhamento:** aviso de resposta no sistema e por e-mail (sem dados pessoais), status automático, fila de pendências no Painel e lembrete ao cliente com um clique respeitando a segurança do link.
+- **Fase 5 — Leitura assistida de documentos (IA):** avaliação de fornecedor (mapeia `012-ia-adaptador`), extração de dados de RG, CNH e comprovante para a tela de conferência, medição de precisão por campo e caminho manual quando a IA falhar; sugestões sempre revisáveis e nada gravado automaticamente.
+
+Itens de **segurança/LGPD** e a **validação com advogados** entram em paralelo à Fase 0, conforme seção 16.1. Novas funcionalidades que envolvem dados sensíveis, qualificação ou representante ficam condicionadas à validação jurídica da tarefa 1.4. Continuam fora deste ciclo processos e publicações, prazos e agenda, financeiro completo e assinatura eletrônica própria.
+
+**Regra de escopo:** não adicionar funcionalidade fora das seções 5.1, 5.4 e 7. O que está em 5.3 fica de fora.
 
 ## 6. Fluxo principal
 
@@ -132,7 +152,7 @@ Integração com API do WhatsApp · app mobile nativo · integração com tribun
 
 ## 7. Requisitos funcionais
 
-**Prioridade:** P0 = necessário para o primeiro produto utilizável (Fases 1–4 + 8) · P1 = Documentos IA e Análise IA · P2 = Assistente IA e itens pós-validação.
+**Prioridade:** P0 = necessário para o primeiro produto utilizável (Fases 1–4 + 8) e itens das Fases 0–4 do próximo ciclo (seção 16.1) · P1 = Documentos IA e Análise IA no roadmap longo e leitura assistida de documentos (Fase 5 do próximo ciclo) · P2 = Assistente IA e itens pós-validação. No próximo ciclo, o recorte Word do kit (3.1–3.6) é P0; PDF/editor/IA de documentos ampla permanecem P1.
 
 ### 7.1. Conta, organização e acesso (Fase 1)
 
@@ -221,6 +241,49 @@ Integração com API do WhatsApp · app mobile nativo · integração com tribun
 | RF-71 | Política de retenção e exclusão de dados por organização (LGPD) | P0 |
 | RF-72 | E-mails transacionais (redefinição de senha, avisos) via Resend | P0 |
 | RF-73 | Registro de uso de IA (modelo, status, consumo estimado, erros, organização) sem guardar conteúdo sensível desnecessário | P1 |
+
+### 7.8. Próximo ciclo (incorporado em 25/12/2026)
+
+> Tarefas 1.1 e 1.2 consolidam/testam requisitos já existentes (RF-28, RF-31, RF-32, RF-70, RF-71 e RNF-01/05/06/11); a tarefa 5.1 aprofunda RF-43 e RF-73. As demais funcionalidades novas do próximo ciclo entram abaixo, com a validação exigida.
+
+| ID | Requisito | Prio | Validação |
+|---|---|---|---|
+| RF-80 | Formulário público destaca cada campo inválido com o motivo e preserva o que foi digitado (tarefa 0.1) | P0 | — |
+| RF-81 | Painel mostra totais e itens recentes quando há clientes e atendimentos; o estado vazio só aparece sem dados (tarefa 0.2) | P0 | Produto |
+| RF-82 | Publicação de formulário sem campos é impedida com explicação (tarefa 0.3) | P0 | — |
+| RF-83 | Listas e auditoria mostram o mesmo horário local, com fuso padronizado (tarefa 0.4) | P0 | — |
+| RF-84 | Busca ignora acentos (“acucar” encontra “Açúcar”) (tarefa 0.5) | P0 | — |
+| RF-85 | Telefone formatado no preenchimento e aviso de nome repetido que permite continuar (tarefa 0.6) | P0 | Produto |
+| RF-86 | Arquivar ou revogar só ocorre após confirmação (tarefa 0.7) | P0 | — |
+| RF-87 | Acabamentos: nome do autor no lugar do ID na auditoria, auditoria legível, sair disponível em todas as telas e sem badges técnicos para o cliente no formulário público (tarefa 0.8) | P0 | Produto |
+| RF-88 | Tempos das telas principais registrados e causa da lentidão identificada (tarefa 0.9) | P0 | — |
+| RF-89 | Aviso de privacidade no formulário público visível antes do envio, com a versão registrada junto da resposta (tarefa 1.3) | P0 | Jurídica |
+| RF-90 | Base legal por finalidade documentada e revisada juridicamente, incluindo dados sensíveis; consentimento só onde for a base adequada (tarefa 1.4) | P0 | Jurídica |
+| RF-91 | Prazos de retenção e exclusão definidos e pedido do titular atendível (tarefa 1.5) | P0 | Jurídica |
+| RF-92 | Backup e restauração testados com sucesso (tarefa 1.6) | P0 | — |
+| RF-93 | Fluxo público completo testado em Android e iPhone, inclusive envio de foto (tarefa 1.7) | P0 | — |
+| RF-94 | Cadastro PF ampliado: nacionalidade, estado civil e união estável, profissão, RG e órgão emissor, nascimento e endereço completo (tarefa 2.1) | P0 | Jurídica |
+| RF-95 | Cadastro PJ com sede e qualificação de quem assina pela empresa (tarefa 2.2) | P0 | Jurídica |
+| RF-96 | Representante de menor ou incapaz vinculado ao cliente e usado depois nos documentos (tarefa 2.3) | P0 | Jurídica |
+| RF-97 | Dados do escritório e advogados (nome, OAB/UF, endereço e e-mail) reutilizáveis nos documentos (tarefa 2.4) | P0 | Produto |
+| RF-98 | Cada campo de formulário mapeável indica seu destino no cadastro (tarefa 2.5) | P0 | Jurídica/produto |
+| RF-99 | Conferência antes de gravar: valores atuais e novos lado a lado, aceite/recusa por campo e auditoria (tarefa 2.6) | P0 | Produto |
+| RF-100 | Modelos prontos de coleta PF e PJ para o escritório enviar um link sem montar formulário do zero (tarefa 2.7) | P0 | Jurídica/produto |
+| RF-101 | Três modelos de documento (procuração, contrato de honorários e declaração de hipossuficiência) redigidos e aprovados por advogado; declaração opcional por atendimento (tarefa 3.1) | P0 | Jurídica |
+| RF-102 | Dados do atendimento para documentos: objeto, poderes, honorários, forma de pagamento e foro preenchidos pelo advogado (tarefa 3.2) | P0 | Jurídica/produto |
+| RF-103 | Geração do kit em Word com variáveis substituídas e formatação preservada (tarefa 3.3) | P0 | — |
+| RF-104 | Valor por extenso e numeração corretos com centavos e milhares; número não se repete (tarefa 3.4) | P0 | — |
+| RF-105 | Geração de documento incompleto bloqueada, listando o que falta e levando ao campo (tarefa 3.5) | P0 | Produto |
+| RF-106 | Histórico de documentos guardando versão do modelo, data e autor de cada geração (tarefa 3.6) | P0 | — |
+| RF-107 | Aviso de resposta recebida no sistema e por e-mail, sem dados pessoais no e-mail (tarefa 4.1) | P0 | Jurídica/produto |
+| RF-108 | Status automático: gerar link marca “Aguardando cliente”; resposta volta para “Em andamento” (tarefa 4.2) | P0 | Produto |
+| RF-109 | Fila de pendências no Painel: respostas a conferir, links a vencer e atendimentos parados (tarefa 4.3) | P0 | Produto |
+| RF-110 | Lembrete ao cliente reenviado com um clique, respeitando a segurança do link (tarefa 4.4) | P0 | Jurídica/produto |
+| RF-111 | Extração assistida de dados de RG, CNH e comprovante com sugestões na tela de conferência da tarefa 2.6 (tarefa 5.2) | P1 | Jurídica |
+| RF-112 | Precisão da extração medida por campo em amostra autorizada, com meta definida antes do teste (tarefa 5.3) | P1 | Jurídica/produto |
+| RF-113 | Caminho manual garantido quando a leitura por IA falhar, sem impedir o preenchimento (tarefa 5.4) | P1 | — |
+
+Itens marcados com validação jurídica só avançam após a revisão da base legal/finalidade (1.4) e, quando envolverem textos de documentos, após aprovação expressa na tarefa 3.1. Itens de produto devem ser confirmados na rodada com advogados (seção 2) antes de congelar o escopo.
 
 ## 8. Requisitos não funcionais
 
@@ -366,11 +429,13 @@ Segurança é fundação, não etapa final.
 - RBAC e autorização no servidor em toda operação.
 - Sessões seguras; proteção CSRF pelos mecanismos da stack.
 - **Tokens de coleta:** aleatórios, alta entropia, armazenados como hash, com validade e revogáveis; não expor IDs internos; sem consulta de respostas por terceiros.
-- **Arquivos:** buckets privados, URLs temporárias, validação de tamanho/extensão/**tipo real** (magic bytes).
+- **Arquivos:** buckets privados, URLs temporárias, validação de tamanho/extensão/**tipo real** (magic bytes) e antivírus real antes de dados reais (tarefa 1.2 / 009.5–009.9).
 - Rate limit em login, rota pública, upload e IA.
 - `AuditLog` para ações sensíveis.
-- **LGPD:** finalidade definida e aviso exibido na coleta; coletar só o necessário; política de retenção e exclusão; backups e recuperação.
-- **Provedores de IA:** avaliar termos, retenção e uso de dados para treinamento **antes** de enviar documentos ou dados pessoais; enviar só o necessário a cada processamento.
+- **LGPD:** finalidade definida e aviso exibido na coleta, com versão do aviso registrada junto da resposta (RF-89); coletar só o necessário; base legal por finalidade revisada juridicamente, incluindo dados sensíveis, com consentimento só onde for a base adequada (RF-90); política de retenção e exclusão e atendimento a pedido do titular (RF-91/RF-71); backups e recuperação testados (RF-92/RNF-11).
+- **Gate de dados reais:** até a Fase 1 do próximo ciclo (segurança/LGPD) terminar, usar apenas dados fictícios em desenvolvimento, testes, demonstrações e validação com advogados. Dados de qualificação, dados sensíveis e representante de menor/incapaz (Fase 2) ficam condicionados à validação jurídica da tarefa 1.4.
+- **Qualquer falha em 1.1 ou 1.2 passa à frente de todo o resto** (seção 16.1).
+- **Provedores de IA:** avaliar termos, retenção e uso de dados para treinamento **antes** de enviar documentos ou dados pessoais (tarefa 5.1); enviar só o necessário a cada processamento; sugestões da leitura assistida (Fase 5) são sempre revisáveis e nada é gravado automaticamente.
 - **Analytics:** nenhum conteúdo sensível em PostHog/Sentry.
 - Sigilo profissional: o produto não promete conformidade jurídica; o texto de interface deixa claro o papel de revisão do advogado.
 
@@ -542,9 +607,131 @@ Revisar autorização e isolamento em todas as rotas/ações; completar E2E esse
 
 **✅ Pronto quando:** sem falhas conhecidas de autorização, monitoramento ativo, backups testados e piloto com feedback documentado.
 
+### 16.1. Próximo ciclo — plano incorporado de `.notes/plano-de-acao.md` (25/12/2026)
+
+**Papel no planejamento:** este recorte orienta o próximo ciclo e complementa o roadmap longo das Fases 1–8 (IDs 001–022 preservados no quadro acima). O `PRD.md` mantém a visão de longo prazo, com as Fases 5–7 (Documentos IA ampla, Análise IA e Assistente IA) a revisar após validação; o kit em Word (Fase 3 abaixo) é a prioridade de documentos deste ciclo. Status e evidências por tarefa ficam no `.notes/todo.md`.
+
+**Ordem do ciclo:** Fase 0 (destravar uso) → Fase 1 (segurança/LGPD, pode correr junto da 0) → Fase 2 (qualificação completa) → Fase 3 (kit em Word) → Fase 4 (avisos e acompanhamento) → Fase 5 (IA de leitura de documentos). A validação com 3–5 advogados corre em paralelo à Fase 0 e antes de construir a Fase 3.
+
+**Premissas e regras:**
+
+- Tamanhos: **P** (mudança localizada), **M** (várias telas ou regras), **G** (módulo novo). Prazos em datas dependem de quem vai desenvolver e serão definidos após a estimativa técnica.
+- Uma fase só termina quando o critério de saída for cumprido.
+- Até a Fase 1 terminar, usar apenas dados fictícios (ver seção 12).
+- Itens que envolvem dados sensíveis, qualificação ou representante (2.1–2.3 e correlatos) ficam condicionados à validação jurídica da tarefa 1.4; textos de documentos (3.1) exigem aprovação de advogado.
+- Preços e recursos de concorrentes citados na análise precisam ser confirmados antes de uso comercial.
+- Fora de escopo agora: processos e publicações, prazos e agenda, financeiro completo e assinatura eletrônica própria.
+- Qualquer falha em 1.1 ou 1.2 passa à frente de todo o resto.
+
+**Visão das fases**
+
+| Fase | Foco | Depende de | Critério de saída | Mapeamento no roadmap |
+|---|---|---|---|---|
+| 0 | Correções que travam o uso | — | Cliente conclui o formulário sem ajuda | nova tarefa `023-destravar-uso` (subtarefas 023.1–023.9 = 0.1–0.9; 0.3 já entregue na 006) |
+| 1 | Segurança e LGPD | — (pode correr junto da 0) | Sem falha de acesso aberta | 002, 008, 009, 019, 020, 021 e 022 (detalhe abaixo) |
+| 2 | Qualificação completa | Fase 0 | Resposta preenche o cadastro após conferência | nova tarefa `024-qualificacao-completa` (subtarefas 024.1–024.7 = 2.1–2.7) |
+| 3 | Kit de documentos | Fase 2 | Kit gerado em Word sem edição dos dados | `011-documentos-modelos` e `013-documentos-geracao-edicao-export` (recorte Word do ciclo) |
+| 4 | Avisos e acompanhamento | Fase 0 | Advogado sabe o que chegou sem procurar | nova tarefa `025-avisos-acompanhamento` (subtarefas 025.1–025.4 = 4.1–4.4) |
+| 5 | IA de leitura de documentos | Fases 1 e 2 | Sugestões revisáveis, nada gravado sozinho | 5.1 em `012-ia-adaptador`; 5.2–5.4 em nova tarefa `026-ia-leitura-documentos` |
+
+#### Fase 0 — Destravar o uso (`023-destravar-uso`)
+
+| ID | Tarefa | Tam. | Critério de aceite | Mapeamento / validação |
+|---|---|---|---|---|
+| 0.1 | Erro por campo no formulário público | M | Cada campo inválido é destacado com o motivo; o que foi digitado permanece | 023.1 (nova 023) · — |
+| 0.2 | Corrigir o Painel | M | Com clientes e atendimentos, mostra totais e itens recentes; o estado vazio só aparece sem dados | 023.2 (nova 023) · Produto |
+| 0.3 | Bloquear publicação de formulário sem campos | P | A publicação é impedida com explicação | 023.3 (já entregue na 006) · — |
+| 0.4 | Padronizar fuso horário | P | Listas e auditoria mostram o mesmo horário local | 023.4 (nova 023) · — |
+| 0.5 | Busca sem diferenciar acentos | P | “acucar” encontra “Açúcar” | 023.5 (nova 023) · — |
+| 0.6 | Máscara de telefone e aviso de nome repetido | P | Telefone formatado; aviso permite continuar | 023.6 (nova 023) · Produto |
+| 0.7 | Confirmar antes de arquivar ou revogar | P | Ação só ocorre após confirmação | 023.7 (nova 023) · — |
+| 0.8 | Acabamentos | M | Nome do autor no lugar do ID, auditoria legível, sair disponível em todas as telas, sem badges técnicos para o cliente | 023.8 (nova 023) · Produto |
+| 0.9 | Medir a lentidão | P | Tempos das telas principais registrados e causa identificada | 023.9 (nova 023) · — |
+
+#### Fase 1 — Segurança e LGPD (antecipada; mapeia 002/008/009/019/020/021/022)
+
+| ID | Tarefa | Tam. | Critério de aceite | Mapeamento / validação |
+|---|---|---|---|---|
+| 1.1 | Testar isolamento entre escritórios | M | Uma segunda conta não acessa dados da primeira por URL, ID ou API | 002 + 009.4 (revisão ampliada em 019) · — |
+| 1.2 | Testar e proteger o upload | M | Só formatos e tamanhos permitidos; arquivo abre apenas para usuário autorizado do escritório | 008 + 009.5–009.9 · — |
+| 1.3 | Aviso de privacidade no formulário público | P | Visível antes do envio, com a versão registrada junto da resposta | 020 (antecipada) · Jurídica |
+| 1.4 | Definir base legal por finalidade | P | Documento revisado juridicamente, incluindo dados sensíveis; consentimento só onde for a base adequada | 020 + 010 (rodada inicial) · Jurídica |
+| 1.5 | Retenção e exclusão | M | Prazos definidos e pedido do titular atendível | 020 · Jurídica |
+| 1.6 | Backup e restauração | P | Restauração testada com sucesso | 021 · — |
+| 1.7 | Testar no celular | P | Fluxo público completo em Android e iPhone, inclusive envio de foto | 009 (quando viável) + 022 · — |
+
+Qualquer falha em 1.1 ou 1.2 passa à frente de todo o resto.
+
+#### Fase 2 — Qualificação completa (`024-qualificacao-completa`)
+
+| ID | Tarefa | Tam. | Critério de aceite | Mapeamento / validação |
+|---|---|---|---|---|
+| 2.1 | Ampliar cadastro PF | M | Nacionalidade, estado civil e união estável, profissão, RG e órgão emissor, nascimento, endereço completo | 024.1 · Jurídica (condicionada à 1.4) |
+| 2.2 | Cadastro PJ e representante | M | Sede e qualificação de quem assina pela empresa | 024.2 · Jurídica (condicionada à 1.4) |
+| 2.3 | Representante de menor ou incapaz | M | Cliente vinculado ao representante, usado depois nos documentos | 024.3 · Jurídica (condicionada à 1.4) |
+| 2.4 | Dados do escritório e advogados | M | Nome, OAB/UF, endereço e e-mail reutilizáveis nos documentos | 024.4 · Produto |
+| 2.5 | Mapear campo do formulário para o cadastro | G | Cada campo mapeável indica seu destino | 024.5 · Jurídica/produto |
+| 2.6 | Conferência antes de gravar | M | Valores atuais e novos lado a lado; advogado aceita ou recusa cada um; auditoria registra | 024.6 · Produto |
+| 2.7 | Modelos prontos de coleta PF e PJ | P | Escritório envia um link sem montar formulário do zero | 024.7 · Jurídica/produto |
+
+#### Fase 3 — Kit de documentos (`011-documentos-modelos` + `013-documentos-geracao-edicao-export`, recorte Word)
+
+| ID | Tarefa | Tam. | Critério de aceite | Mapeamento / validação |
+|---|---|---|---|---|
+| 3.1 | Redigir e revisar os três modelos | M | Textos aprovados por advogado | 011 · Jurídica |
+| 3.2 | Dados do atendimento | M | Objeto, poderes, honorários, forma de pagamento e foro preenchidos pelo advogado | 011 + 004 · Jurídica/produto |
+| 3.3 | Geração em Word | G | Três arquivos com variáveis substituídas e formatação preservada | 013 (recorte Word) · — |
+| 3.4 | Valor por extenso e numeração | P | Corretos com centavos e milhares; número não se repete | 013 · — |
+| 3.5 | Bloquear documento incompleto | P | Lista o que falta e leva ao campo | 013 · Produto |
+| 3.6 | Histórico de documentos | M | Cada geração guarda versão do modelo, data e autor | 013 · — |
+
+A declaração de hipossuficiência é opcional em cada atendimento. PDF e editor de modelos ficam para uma versão seguinte (roadmap longo, Fase 5 do PRD).
+
+#### Fase 4 — Avisos e acompanhamento (`025-avisos-acompanhamento`)
+
+| ID | Tarefa | Tam. | Critério de aceite | Mapeamento / validação |
+|---|---|---|---|---|
+| 4.1 | Aviso de resposta recebida | M | Aviso no sistema e por e-mail, sem dados pessoais no e-mail | 025.1 · Jurídica/produto |
+| 4.2 | Status automático | P | Gerar link marca “Aguardando cliente”; resposta volta para “Em andamento” | 025.2 (integra 004) · Produto |
+| 4.3 | Fila de pendências no Painel | M | Respostas a conferir, links a vencer e atendimentos parados | 025.3 (integra 023/0.2) · Produto |
+| 4.4 | Lembrete ao cliente | M | Advogado reenvia com um clique, respeitando a segurança do link | 025.4 · Jurídica/produto |
+
+#### Fase 5 — IA de leitura de documentos (`012-ia-adaptador` + `026-ia-leitura-documentos`)
+
+| ID | Tarefa | Tam. | Critério de aceite | Mapeamento / validação |
+|---|---|---|---|---|
+| 5.1 | Avaliar fornecedor | M | Tratamento de dados, retenção, uso para treino e custo por documento aprovados | 012 · Jurídica/produto |
+| 5.2 | Extrair dados de RG, CNH e comprovante | G | Sugestões entram na tela de conferência da tarefa 2.6 | 026.1 (depende de 5.1 e 1.4) · Jurídica |
+| 5.3 | Medir precisão | M | Taxa de acerto por campo em amostra autorizada; meta definida antes do teste | 026.2 · Jurídica/produto |
+| 5.4 | Caminho sem IA | P | Falha na leitura não impede o preenchimento manual | 026.3 · — |
+
+Sugestões de leitura são sempre revisáveis e nada é gravado sozinho; a tela de conferência é a da tarefa 2.6.
+
+#### Validação com advogados (antecipada)
+
+Rodar em paralelo à Fase 0, antes de construir a Fase 3. Mapeia a rodada inicial de `010-validacao-pilotos`, sem substituir a validação ampla após a Fase 4:
+
+- [ ] Selecionar 3 a 5 advogados, de preferência de áreas diferentes.
+- [ ] Mostrar o link de coleta e um kit montado à mão com dados fictícios.
+- [ ] Perguntar como fazem hoje, quanto tempo leva e o que já pagam.
+- [ ] Pedir um compromisso concreto, como um teste com prazo ou uma proposta de preço.
+
+**Decisão:** se a maioria não quiser usar o kit no próximo cliente, revisar a Fase 3 antes de desenvolver.
+
+Métricas em §3; riscos em §18.
+
+**Próximos passos do ciclo**
+
+- [ ] Definir responsável por produto, desenvolvimento e revisão jurídica.
+- [ ] Estimar as Fases 0 e 1 e marcar datas.
+- [ ] Abrir/confirmar as tarefas 0.1, 0.2, 0.3 e 1.1 (0.3 já atendida na 006; revisar critério e registro).
+- [ ] Convidar os advogados para a validação.
+
 ## 17. Decisões pendentes
 
 Hipóteses de trabalho, **não** decisões confirmadas. Ao fechar cada uma, registrar em `.notes/000-decisoes-tecnicas.md` (data + decisão + justificativa; nunca apagar linha, usar "revisto em DD/MM").
+
+**Status em 25/12/2026:** D-04, D-05, D-06, D-10, D-12 e D-13 estão fechadas para este ciclo (ver `.notes/000-decisoes-tecnicas.md`); D-01, D-02, D-03, D-07, D-08, D-09 e D-11 permanecem pendentes. O plano do próximo ciclo não fecha D-07 nem D-08 automaticamente (observações abaixo).
 
 | # | Decisão | Opções / observação |
 |---|---|---|
@@ -554,8 +741,8 @@ Hipóteses de trabalho, **não** decisões confirmadas. Ao fechar cada uma, regi
 | D-04 | Coleta: uma ou várias respostas por link? | Impacta modelagem de `IntakeLink`/`IntakeSubmission` |
 | D-05 | Cliente pode salvar e retomar o preenchimento? | Impacta estado `STARTED` e rascunhos |
 | D-06 | Tipos e tamanhos de arquivo permitidos | Definir lista e limites |
-| D-07 | Modelos de documento prioritários e revisão jurídica dos modelos iniciais | Quem valida e como |
-| D-08 | Formatos de exportação indispensáveis | PDF e DOCX são o plano base |
+| D-07 | Modelos de documento prioritários e revisão jurídica dos modelos iniciais | Quem valida e como. Próximo ciclo (16.1) prioriza os três modelos da Fase 3 (procuração, contrato de honorários e declaração de hipossuficiência, esta opcional por atendimento) com textos aprovados por advogado (3.1); a decisão continua pendente até a revisão jurídica dos textos e definição de quem valida |
+| D-08 | Formatos de exportação indispensáveis | PDF e DOCX são o plano base. Próximo ciclo (16.1) prioriza a geração em Word do kit (3.3); PDF, editor de modelos e IA de documentos ampla permanecem no roadmap longo (Fase 5). A decisão definitiva de formatos continua pendente |
 | D-09 | Modelo de cobrança e limites de uso de IA | Define `RF-63` |
 | D-10 | RLS no Postgres além do `tenantDb()` | Só após definir estratégia de conexão |
 | D-11 | Mecanismo de processamento assíncrono (fila/worker) | Compatível com Vercel; RNF-07 |
@@ -566,14 +753,18 @@ Hipóteses de trabalho, **não** decisões confirmadas. Ao fechar cada uma, regi
 
 | Risco | Mitigação |
 |---|---|
-| Vazamento entre escritórios | `tenantDb()`, SQL cru bloqueado, teste estrutural do schema, testes de isolamento, RLS avaliada |
+| Vazamento entre escritórios ou de anexos | `tenantDb()`, SQL cru bloqueado, teste estrutural do schema, testes de isolamento, RLS avaliada; Fase 1 do próximo ciclo antes de dados reais; qualquer falha em 1.1/1.2 passa à frente de tudo |
 | Link de coleta adivinhado ou reutilizado | Alta entropia, hash, validade, revogação, rate limit |
-| Upload malicioso | Validação de tipo real/tamanho, bucket privado, URLs temporárias |
-| Dados sensíveis enviados a provedor de IA | Avaliar termos/retenção, enviar o mínimo, adaptador, registro sem conteúdo |
+| Upload malicioso | Validação de tipo real/tamanho, bucket privado, URLs temporárias; antivírus real e endurecimento em 1.2/009.5–009.9 |
+| Dados sensíveis enviados a provedor de IA | Avaliar termos/retenção (5.1), enviar o mínimo, adaptador, registro sem conteúdo; sugestões revisáveis (5.2–5.4) |
+| Documento com texto ou dado errado | Revisão jurídica do modelo (3.1) e conferência pelo advogado antes de gravar (2.6); bloqueio de documento incompleto (3.5) |
+| Advogados não verem valor no kit | Validação com 3–5 advogados em paralelo à Fase 0, antes da Fase 3; revisar a Fase 3 se a maioria não quiser usar o kit no próximo cliente |
+| Dados sensíveis de qualificação/representante antes da base legal | Condicionar 2.1–2.3 à validação jurídica da 1.4; usar somente dados fictícios até o fim da Fase 1 |
+| Escopo virar sistema de gestão jurídica | Manter a lista de fora de escopo (seção 5.3 e 16.1); escopo congelado por bloco |
 | Minuta tratada como garantia jurídica | Avisos visíveis, fluxo obrigatório de revisão e aprovação |
-| Construir demais antes de validar | Marco de validação após a Fase 4; escopo congelado por bloco |
+| Construir demais antes de validar | Marco de validação após a Fase 4 e rodada inicial com 3–5 advogados em paralelo à Fase 0; escopo congelado por bloco |
 | Processos longos estourando limite de função | Processamento assíncrono com `AIJob`, retry e idempotência |
-| Custos de IA fora de controle | Limites por organização, registro de consumo, revisão na Fase 8 |
+| Custos de IA fora de controle | Limites por organização, registro de consumo, revisão na Fase 8 e avaliação de custo por documento em 5.1 |
 
 ## 19. Glossário
 
@@ -594,4 +785,4 @@ O primeiro objetivo técnico **não** é construir toda a JusScale AI. É entreg
 
 **Cadastrar cliente → criar atendimento → gerar link de coleta → receber dados e documentos → organizar tudo no CRM.**
 
-Depois que esse fluxo funcionar bem e for validado por escritórios reais, avançar para Documentos IA e Análise IA.
+No próximo ciclo (seção 16.1), a sequência é **destravar o uso (Fase 0) → segurança/LGPD (Fase 1, com dados fictícios até o gate) → qualificação completa (Fase 2) → kit de documentos em Word (Fase 3) → avisos e acompanhamento (Fase 4) → leitura assistida de RG/CNH/comprovante (Fase 5)**, sempre com sugestões revisáveis e nada gravado automaticamente. Documentos IA amplos (PDF/editor/IA), Análise IA e Assistente IA continuam no roadmap longo (Fases 5–7 do PRD), a revisar após a validação com advogados e pilotos.

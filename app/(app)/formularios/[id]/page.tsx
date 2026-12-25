@@ -130,6 +130,11 @@ async function FormularioContent({
                 <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
                   {FORM_STATUS_LABELS[form.status]}
                 </span>
+                {form.status === "RASCUNHO" && form.currentVersion > 0 ? (
+                  <span className="rounded-full border px-2 py-0.5 text-xs font-medium">
+                    Alterações não publicadas
+                  </span>
+                ) : null}
                 {form.currentVersion > 0 ? (
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                     Última versão publicada: v{form.currentVersion}
