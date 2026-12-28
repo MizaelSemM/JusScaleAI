@@ -220,3 +220,8 @@ Log append-only de decisões técnicas. Nunca apagar linhas; revisões são regi
 - **Produção fail-fast:** `lib/env.ts` passa a exigir as cinco variáveis `STORAGE_S3_*` em runtime de produção (fora de `NEXT_PHASE=phase-production-build` e do E2E local isolado com `E2E_FILE_STORAGE=1`), evitando subir a aplicação sem bucket privado. Adapter S3 já existente mantido: bucket privado, SigV4 nativo, upload pré-assinado 300s e download pré-assinado <= 60s com `attachment`.
 - **Documentação operacional:** criado `docs/STORAGE-PRIVADO.md` com criação do bucket privado, CORS de upload, fluxo de pré-registro/finalização/expurgo e autorização de download por organização via `withSession()` + `tenantDb()` + auditoria sem PII.
 - **Validação:** `tests/unit/env.test.ts` atualizado para a exigência de storage em produção; suíte completa executada contra Postgres local.
+
+## 28/12/2026 — Endurecimento para piloto (item 5: rate limit entre instâncias)
+
+- **Estado verificado:** o rate limit já era distribuído via tabela global `rate_limit_counters` no PostgreSQL (model `RateLimitCounter`), com `upsert` atômico, janela fixa de 60s, HMAC do IP com sal rotativo e expurgo oportunista/explícito; nenhuma memória de processo é usada para contagem.
+- **Cobertura adicional:** `tests/integration/rate-limit.test.ts` ganhou caso com um `PrismaClient` independente simulando outra instância — o incremento externo bloqueia a chamada seguinte do serviço, provando o compartilhamento via banco. Documentação operacional criada em `docs/RATE-LIMIT.md` (escopos, segredo comum, migration, fail-closed e expurgo).

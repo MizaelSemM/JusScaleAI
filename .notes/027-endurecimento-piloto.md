@@ -8,7 +8,7 @@ Tarefas desta rodada (uma por commit, sem iniciar a Fase 5 de IA):
 - [x] 2. Git e `.gitignore` (`.env` e `.data` fora) — commit `63697e3`.
 - [x] 3. Separar bancos de desenvolvimento/teste e piloto; conta demo proibida no piloto.
 - [x] 4. Uploads em bucket privado com download autorizado por organização.
-- [ ] 5. Rate limit compartilhado entre instâncias.
+- [x] 5. Rate limit compartilhado entre instâncias.
 - [ ] 6. CI, Prettier e Sentry sem dados pessoais.
 - [ ] 7. Documentar backup, recuperação e retenção (LGPD) e testar restauração.
 
@@ -24,3 +24,9 @@ Tarefas desta rodada (uma por commit, sem iniciar a Fase 5 de IA):
 - O adapter S3 já existente (`lib/storage/s3.ts`, SigV4 nativo, URLs pré-assinadas de 300s para upload e <= 60s para download) foi mantido; o boot de produção agora falha sem as cinco variáveis `STORAGE_S3_*` (build e E2E local continuam isentos), garantindo que nenhum ambiente de produção suba sem bucket privado.
 - Documentado em `docs/STORAGE-PRIVADO.md` o provisionamento do bucket privado (sem leitura pública, CORS de PUT), o fluxo de upload/finalização e o download autenticado por organização via `withSession()` + `tenantDb()` + auditoria `file.downloaded` sem PII.
 - Testes: `tests/unit/env.test.ts` cobre a exigência de storage em produção; `storage-adapters`, `download-route`, `responses-service` e `integration/public-submissions` cobrem assinatura, TTL, autorização e isolamento; `e2e/organization-isolation.spec.ts` cobre download cross-tenant 404/403.
+
+## Item 5 — Rate limit compartilhado entre instâncias
+
+- O rate limit já era persistido no PostgreSQL (`rate_limit_counters`), com `upsert` atômico por `(scope, key_hash, window_start)`, janela fixa de 60s, HMAC-SHA256 do IP com sal rotativo diário e contadores globais compartilhados por todas as instâncias. Nenhum IP/token/resposta vai para a tabela, logs ou Sentry.
+- Adicionado caso de integração em `tests/integration/rate-limit.test.ts` que usa um `PrismaClient` independente para simular outra instância: o incremento feito por ela bloqueia a chamada seguinte do serviço, comprovando que o contador vive no Postgres e não em memória.
+- Documentado em `docs/RATE-LIMIT.md`: escopos/limites, chave HMAC, expurgo oportunista/explícito, comportamento fail-closed, requisitos de migration/segredo por instância e testes. `.env.example` aponta para o documento.
