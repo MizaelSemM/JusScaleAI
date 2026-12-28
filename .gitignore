@@ -37,6 +37,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.pilot.example
+
+# dados locais e artefatos de backup/restauração (nunca versionar)
+.data/
 
 # python
 __pycache__/

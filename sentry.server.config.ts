@@ -18,7 +18,7 @@ export function initSentryServer() {
     dsn: env.SENTRY_DSN,
     enabled: true,
     environment: env.NODE_ENV,
-    release: process.env._sentryRelease ?? undefined,
+    release: env.SENTRY_RELEASE,
 
     // RNF-09: nunca enviar dados pessoais nem conteúdo de documentos.
     // `sendDefaultPii` foi substituído por `dataCollection` no SDK v11.

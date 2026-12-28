@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { afterEach, describe, expect, it } from "vitest";
 import { env } from "@/lib/env";
+import { PrismaClient } from "@/lib/generated/prisma/client";
 import { prismaBase } from "@/lib/prisma";
 import {
   hashRateLimitKey,
@@ -215,6 +217,46 @@ describe("rate limit distribuído — Postgres real", () => {
     expect(row?.count).toBe(total);
   }, 20_000);
 
+  it("compartilha o contador entre conexões independentes (múltiplas instâncias)", async () => {
+    const ip = uniqueIp();
+    const scope = "submit" as const;
+    const limit = PUBLIC_RATE_LIMIT_POLICIES[scope].limit;
+    track(ip, [scope]);
+
+    // Simula outra instância da aplicação: cliente Prisma/conexão próprios,
+    // sem compartilhar memória com o singleton usado pelo serviço.
+    const otherInstance = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
+    });
+
+    try {
+      await consumePublicActionRateLimit(scope, ip, NOW);
+
+      const keyHash = keyHashFor(ip, scope);
+      await otherInstance.rateLimitCounter.update({
+        where: {
+          scope_keyHash_windowStart: {
+            scope,
+            keyHash,
+            windowStart: WINDOW_START,
+          },
+        },
+        data: { count: limit },
+      });
+
+      // O serviço na "instância A" enxerga o contador atualizado pela
+      // "instância B" no Postgres e bloqueia a próxima ação.
+      await expect(
+        consumePublicActionRateLimit(scope, ip, NOW),
+      ).rejects.toBeInstanceOf(PublicRateLimitError);
+
+      const row = await counterFor(scope, keyHash, WINDOW_START);
+      expect(row?.count).toBe(limit + 1);
+    } finally {
+      await otherInstance.$disconnect();
+    }
+  }, 20_000);
+
   it("não persiste o IP em claro na tabela de contadores", async () => {
     const ip = uniqueIp();
     const scope = "submit" as const;
@@ -238,8 +280,11 @@ describe("rate limit distribuído — Postgres real", () => {
     trackedKeyHashes.add(expiredKeyHash);
     trackedKeyHashes.add(activeKeyHash);
 
-    const expiredWindowStart = new Date("2000-01-01T00:00:00.000Z");
-    const activeWindowStart = new Date("2099-12-22T12:00:00.000Z");
+    // Datas futuras relativas aos demais testes (2099-12-21) para que o expurgo
+    // oportunista executado em paralelo por outros arquivos não remova a linha
+    // expirada antes do expurgo explícito deste teste.
+    const expiredWindowStart = new Date("2099-12-22T00:00:00.000Z");
+    const activeWindowStart = new Date("2099-12-23T12:00:00.000Z");
 
     await prismaBase.rateLimitCounter.createMany({
       data: [
@@ -248,20 +293,20 @@ describe("rate limit distribuído — Postgres real", () => {
           keyHash: expiredKeyHash,
           windowStart: expiredWindowStart,
           count: 5,
-          expiresAt: new Date("2000-01-01T00:01:00.000Z"),
+          expiresAt: new Date("2099-12-22T00:01:00.000Z"),
         },
         {
           scope: "token_read",
           keyHash: activeKeyHash,
           windowStart: activeWindowStart,
           count: 5,
-          expiresAt: new Date("2099-12-22T12:01:00.000Z"),
+          expiresAt: new Date("2099-12-23T12:01:00.000Z"),
         },
       ],
     });
 
     const result = await purgeExpiredRateLimitCounters(
-      new Date("2001-01-01T00:00:00.000Z"),
+      new Date("2099-12-22T12:00:00.000Z"),
     );
 
     expect(result.deleted).toBeGreaterThanOrEqual(1);

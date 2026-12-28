@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    globalSetup: ["./tests/helpers/vitest-global-setup.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],

@@ -16,7 +16,7 @@ export function initSentryEdge() {
     dsn: env.SENTRY_DSN,
     enabled: true,
     environment: env.NODE_ENV,
-    release: process.env._sentryRelease ?? undefined,
+    release: env.SENTRY_RELEASE,
 
     dataCollection: {
       userInfo: false,

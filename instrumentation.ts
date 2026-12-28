@@ -1,6 +1,7 @@
 import { captureRequestError } from "@sentry/nextjs";
 import { initSentryServer } from "./sentry.server.config";
 import { initSentryEdge } from "./sentry.edge.config";
+import { env } from "@/lib/env";
 
 /**
  * Registra observabilidade quando uma nova instância do servidor Next.js é
@@ -8,9 +9,7 @@ import { initSentryEdge } from "./sentry.edge.config";
  * apenas quando `SENTRY_DSN` estiver definido.
  */
 export async function register() {
-  await import("@/lib/env");
-
-  if (process.env.NEXT_RUNTIME === "edge") {
+  if (env.NEXT_RUNTIME === "edge") {
     initSentryEdge();
   } else {
     initSentryServer();

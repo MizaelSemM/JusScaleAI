@@ -208,3 +208,37 @@ Log append-only de decisões técnicas. Nunca apagar linhas; revisões são regi
 - **Estado vazio condicional:** `hasAnyData` usa `count()` sem filtro para `Client`, `Matter` e `Form`, considerando inclusive registros arquivados (e formulários arquivados). O card "Seu painel está vazio" só é renderizado quando os três totais são zero; com qualquer registro existente, o Painel mostra os cards de totais e as listas de recentes (com mensagens próprias quando uma lista está vazia).
 - **UI e organização:** `app/(app)/dashboard/page.tsx` passou a usar `resolvePageOrganization` + `runWithActiveOrganization`, mantendo o seletor de organização para múltiplas organizações e o fallback em `<Suspense>` (Cache Components). Links para detalhes de clientes/atendimentos preservam `?org=` via `buildPath`; datas usam `Intl.DateTimeFormat("pt-BR", { dateStyle: "short" })` (padronização de fuso permanece na 0.4).
 - **Testes e validação:** adicionados `tests/unit/dashboard-service.test.ts` (4 testes), `tests/integration/dashboard.test.ts` (5 testes com Postgres real, incluindo isolamento entre organizações, limite de 5, `CONCLUIDO` fora dos ativos e estado vazio com apenas registros arquivados ou formulário arquivado) e `e2e/dashboard.spec.ts` (1 teste de UI cobrindo estado vazio → dados → arquivados mantêm Painel não vazio). Verificações finais em 25/12/2026: `format:check`, `lint`, `typecheck`, `test` (51 arquivos / 408 testes), `build` e `e2e` (9 testes) passando.
+
+## 28/12/2026 — Endurecimento para piloto (item 3: ambientes e bancos)
+
+- **Separação de ambientes:** desenvolvimento/testes usam somente o PostgreSQL local (`DATABASE_URL`/`DIRECT_URL` para `jusscale` e `E2E_DATABASE_URL` para `jusscale_e2e`); o piloto/produção fica em `.env.pilot` (ignorado) ou no provedor, com template `.env.pilot.example`. O `.env` local foi trocado para o banco local, removendo o risco de testes/seed atingirem o Supabase.
+- **Guardas fail-closed:** `lib/database-target.ts` extrai a identidade `host:porta/banco` sem credenciais; `tests/helpers/vitest-global-setup.ts` (globalSetup do Vitest) e `prisma/seed.ts` recusam qualquer banco cujo host não seja local. O seed permanece sem dados e nunca cria conta demo.
+- **Verificação do piloto:** `npm run db:check-pilot` abre conexão somente leitura no `.env.pilot` (ou `PILOT_ENV_FILE`) e falha se houver usuário/organização com “demo” ou resíduos `@e2e.jusscale.test`/`[E2E]`. `npm run db:target` mostra o alvo efetivo e o de piloto sem senha.
+
+## 28/12/2026 — Endurecimento para piloto (item 4: storage privado)
+
+- **Produção fail-fast:** `lib/env.ts` passa a exigir as cinco variáveis `STORAGE_S3_*` em runtime de produção (fora de `NEXT_PHASE=phase-production-build` e do E2E local isolado com `E2E_FILE_STORAGE=1`), evitando subir a aplicação sem bucket privado. Adapter S3 já existente mantido: bucket privado, SigV4 nativo, upload pré-assinado 300s e download pré-assinado <= 60s com `attachment`.
+- **Documentação operacional:** criado `docs/STORAGE-PRIVADO.md` com criação do bucket privado, CORS de upload, fluxo de pré-registro/finalização/expurgo e autorização de download por organização via `withSession()` + `tenantDb()` + auditoria sem PII.
+- **Validação:** `tests/unit/env.test.ts` atualizado para a exigência de storage em produção; suíte completa executada contra Postgres local.
+
+## 28/12/2026 — Endurecimento para piloto (item 5: rate limit entre instâncias)
+
+- **Estado verificado:** o rate limit já era distribuído via tabela global `rate_limit_counters` no PostgreSQL (model `RateLimitCounter`), com `upsert` atômico, janela fixa de 60s, HMAC do IP com sal rotativo e expurgo oportunista/explícito; nenhuma memória de processo é usada para contagem.
+- **Cobertura adicional:** `tests/integration/rate-limit.test.ts` ganhou caso com um `PrismaClient` independente simulando outra instância — o incremento externo bloqueia a chamada seguinte do serviço, provando o compartilhamento via banco. Documentação operacional criada em `docs/RATE-LIMIT.md` (escopos, segredo comum, migration, fail-closed e expurgo).
+
+## 28/12/2026 — Endurecimento para piloto (item 6: CI, Prettier e Sentry)
+
+- **CI:** `.github/workflows/ci.yml` mantém `db:deploy`, `format:check`, `lint`, `typecheck`, `test` e `build` contra PostgreSQL 17 local; adicionados `permissions: contents: read`, `workflow_dispatch`, concorrência por ref e timeout de 20 min.
+- **Prettier:** `.prettierignore` inclui `.data`; `format`/`format:check` permanecem scripts oficiais e etapa do CI.
+- **Sentry sem PII:** `instrumentation.ts`, `sentry.server.config.ts` e `sentry.edge.config.ts` passaram a ler `NEXT_RUNTIME`/`SENTRY_RELEASE` via `lib/env.ts`, sem `process.env` direto. Cobertura de sanitização ampliada em `tests/unit/sentry-sanitize.test.ts` (IPs/forwarded headers, referer, user-agent e breadcrumbs HTTP). Documentação em `docs/QUALIDADE-E-SENTRY.md`.
+
+## 28/12/2026 — Follow-up do piloto (PR, inventário e provisionamento)
+
+- **PR e CI:** fluxo normalizado na branch `027-endurecimento-piloto` com PR #12 sem merge; CI existente (PostgreSQL 17 local, migrations, formatação, lint, tipos, testes e build) passou sem alterações.
+- **Inventário Supabase somente leitura:** consultas em transação `READ ONLY`, agregadas e sem PII, distinguindo conta/organização sem marcadores de teste (potencialmente reais) de dados massivos em organizações órfãs e registros com marcadores “Teste”/“Cliente”; nenhuma limpeza executada.
+- **Pré-voo de projeto Supabase novo:** `scripts/pilot-preflight.mjs` (`npm run db:pilot-preflight`) centraliza validações fail-closed antes de migrations: arquivo `.env.pilot` sem placeholders, hosts remotos, segredos mínimos, storage completo, URL pública HTTPS, referência de projeto consistente entre banco/S3, schema `public` vazio e bucket privado (`storage.buckets.public=false`) em transação somente leitura. Documentado em `docs/PILOTO-SUPABASE.md`; endpoint S3 do template atualizado para o host direto recomendado (`https://<ref>.storage.supabase.co/storage/v1/s3`) com chaves somente no servidor.
+
+## 28/12/2026 — Endurecimento para piloto (item 7: backup, restauração e LGPD)
+
+- **Documentação operacional:** `docs/BACKUP-E-RECUPERACAO.md` define ativos (Postgres, bucket privado e segredos), proposta de backups automáticos/PITR e dumps lógicos com retenção, procedimento de recuperação em ambiente isolado e critérios de validação; `docs/RETENCAO-LGPD.md` traz matriz de retenção proposta, controles existentes, pendências (1.3/1.4/1.5/020), fluxo de pedido de titular e resposta a incidente; `.notes/lgpd-operacao.md` resume o acompanhamento. A política de retenção permanece rascunho sujeito à revisão jurídica.
+- **Ensaio de restauração:** `scripts/db-restore-drill.mjs` (`npm run db:restore-drill`) exige banco local (recusa host remoto antes de conectar), executa `pg_dump`/`pg_restore` custom-format via Docker `jusscale-postgres`, cria banco novo de verificação sem apagar nada, compara tabelas/linhas/migrations/definições de triggers e grava relatório em `.data/backups/`. Executado em 28/12/2026: 16 tabelas, 17.317 linhas, 11 migrations e 4 triggers iguais à origem; banco de verificação `jusscale_restore_verify_20261228t162513z` preservado. O teste no Supabase/piloto e o agendamento das rotinas de expurgo ficam para 020/021 antes de dados reais.

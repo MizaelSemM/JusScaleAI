@@ -139,14 +139,35 @@ describe("lib/sentry sanitizeEvent (PII)", () => {
     expect(event.request?.cookies).toBeUndefined();
   });
 
-  it("redige cabeçalhos sensíveis (cookie, authorization)", () => {
-    const event = sanitizeEvent(
-      baseEvent() as Parameters<typeof sanitizeEvent>[0],
-    );
+  it("redige cabeçalhos sensíveis (cookie, authorization, IP e referer)", () => {
+    const event = sanitizeEvent({
+      ...baseEvent(),
+      request: {
+        method: "GET",
+        url: "https://app.jusscale.ai/c/token123",
+        headers: {
+          cookie: "sessionid=sess-secreto",
+          authorization: "Bearer token-secreto",
+          "x-forwarded-for": "203.0.113.10",
+          "x-real-ip": "203.0.113.10",
+          "x-vercel-forwarded-for": "203.0.113.10",
+          referer: "https://app.jusscale.ai/c/token123",
+          "user-agent": "navegador do cliente",
+          "content-type": "application/json",
+        },
+      },
+    } as unknown as Parameters<typeof sanitizeEvent>[0]);
     const headers = event.request?.headers as Record<string, string>;
     expect(headers.cookie).toBe("[Redacted]");
     expect(headers.authorization).toBe("[Redacted]");
+    expect(headers["x-forwarded-for"]).toBe("[Redacted]");
+    expect(headers["x-real-ip"]).toBe("[Redacted]");
+    expect(headers["x-vercel-forwarded-for"]).toBe("[Redacted]");
+    expect(headers.referer).toBe("[Redacted]");
+    expect(headers["user-agent"]).toBe("[Redacted]");
     expect(headers["content-type"]).toBe("application/json");
+    expect(JSON.stringify(event)).not.toContain("203.0.113.10");
+    expect(JSON.stringify(event)).not.toContain("token123");
   });
 
   it("remove contexts, tags e extra", () => {
@@ -295,5 +316,25 @@ describe("lib/sentry sanitizeEvent (PII)", () => {
 
     expect(breadcrumb?.message).toBe("/c/[token]");
     expect(JSON.stringify(breadcrumb)).not.toContain(token);
+  });
+
+  it("beforeBreadcrumb remove dados de requisição HTTP (URL com token/query e corpo)", async () => {
+    const { beforeBreadcrumb } = await import("@/lib/sentry");
+    const token = "TOKEN_BREADCRUMB_SECRETO";
+    const breadcrumb = beforeBreadcrumb({
+      type: "http",
+      category: "http",
+      message: `POST /c/${token}`,
+      data: {
+        url: `https://app.jusscale.ai/c/${token}?cpf=123`,
+        body: { cpf: "529.982.247-25" },
+        headers: { cookie: "session=secreta" },
+      },
+    });
+
+    expect(breadcrumb?.message).toBe("POST /c/[token]");
+    expect(breadcrumb?.data).toBeUndefined();
+    expect(JSON.stringify(breadcrumb)).not.toContain(token);
+    expect(JSON.stringify(breadcrumb)).not.toContain("529.982.247-25");
   });
 });

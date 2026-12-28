@@ -59,6 +59,9 @@ const envSchema = z
     // Usado para impedir o storage local de E2E em produção.
     VERCEL_ENV: z.string().optional(),
     NEXT_PHASE: z.string().optional(),
+    // Runtime do Next.js ("nodejs"/"edge") e release opcional do Sentry.
+    NEXT_RUNTIME: z.string().optional(),
+    SENTRY_RELEASE: z.string().optional(),
     // Sentry — opcionais. Sem SENTRY_DSN o SDK fica desligado e o build passa.
     SENTRY_DSN: z.string().optional(),
     SENTRY_ORG: z.string().optional(),
@@ -130,6 +133,22 @@ const envSchema = z
           });
         }
       }
+    }
+
+    // Em runtime de produção o app só pode subir com o bucket privado
+    // configurado (ou no E2E local explicitamente isolado). O build e o E2E
+    // local ficam de fora; Vercel produção nunca aceita E2E_FILE_STORAGE.
+    if (
+      value.NODE_ENV === "production" &&
+      !isBuildPhase &&
+      value.E2E_FILE_STORAGE !== "1" &&
+      configuredStorageVariables.length === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["STORAGE_S3_BUCKET"],
+        message: "Storage privado S3 é obrigatório em produção",
+      });
     }
 
     if (value.E2E_FILE_STORAGE === "1") {

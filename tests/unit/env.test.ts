@@ -112,6 +112,37 @@ describe("lib/env", () => {
     );
   });
 
+  it("exige storage S3 completo em runtime de produção (fora do build e do E2E local)", async () => {
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "production",
+      RESEND_API_KEY: "re_test",
+      STORAGE_S3_ENDPOINT: "",
+      STORAGE_S3_REGION: "",
+      STORAGE_S3_BUCKET: "",
+      STORAGE_S3_ACCESS_KEY_ID: "",
+      STORAGE_S3_SECRET_ACCESS_KEY: "",
+    });
+
+    await expect(import("@/lib/env")).rejects.toThrow(
+      "Variáveis de ambiente inválidas",
+    );
+
+    vi.resetModules();
+    stubEnv({
+      ...validEnv,
+      NODE_ENV: "production",
+      RESEND_API_KEY: "re_test",
+      STORAGE_S3_ENDPOINT: "https://projeto.supabase.co/storage/v1/s3",
+      STORAGE_S3_REGION: "sa-east-1",
+      STORAGE_S3_BUCKET: "jusscale-private",
+      STORAGE_S3_ACCESS_KEY_ID: "AKID",
+      STORAGE_S3_SECRET_ACCESS_KEY: "segredo",
+    });
+    const { env } = await import("@/lib/env");
+    expect(env.STORAGE_S3_BUCKET).toBe("jusscale-private");
+  });
+
   it("rejeita configuração de storage S3 parcial", async () => {
     stubEnv({
       ...validEnv,
