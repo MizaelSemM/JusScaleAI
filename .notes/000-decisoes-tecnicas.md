@@ -225,3 +225,9 @@ Log append-only de decisões técnicas. Nunca apagar linhas; revisões são regi
 
 - **Estado verificado:** o rate limit já era distribuído via tabela global `rate_limit_counters` no PostgreSQL (model `RateLimitCounter`), com `upsert` atômico, janela fixa de 60s, HMAC do IP com sal rotativo e expurgo oportunista/explícito; nenhuma memória de processo é usada para contagem.
 - **Cobertura adicional:** `tests/integration/rate-limit.test.ts` ganhou caso com um `PrismaClient` independente simulando outra instância — o incremento externo bloqueia a chamada seguinte do serviço, provando o compartilhamento via banco. Documentação operacional criada em `docs/RATE-LIMIT.md` (escopos, segredo comum, migration, fail-closed e expurgo).
+
+## 28/12/2026 — Endurecimento para piloto (item 6: CI, Prettier e Sentry)
+
+- **CI:** `.github/workflows/ci.yml` mantém `db:deploy`, `format:check`, `lint`, `typecheck`, `test` e `build` contra PostgreSQL 17 local; adicionados `permissions: contents: read`, `workflow_dispatch`, concorrência por ref e timeout de 20 min.
+- **Prettier:** `.prettierignore` inclui `.data`; `format`/`format:check` permanecem scripts oficiais e etapa do CI.
+- **Sentry sem PII:** `instrumentation.ts`, `sentry.server.config.ts` e `sentry.edge.config.ts` passaram a ler `NEXT_RUNTIME`/`SENTRY_RELEASE` via `lib/env.ts`, sem `process.env` direto. Cobertura de sanitização ampliada em `tests/unit/sentry-sanitize.test.ts` (IPs/forwarded headers, referer, user-agent e breadcrumbs HTTP). Documentação em `docs/QUALIDADE-E-SENTRY.md`.

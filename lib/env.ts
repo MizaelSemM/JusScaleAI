@@ -59,6 +59,9 @@ const envSchema = z
     // Usado para impedir o storage local de E2E em produção.
     VERCEL_ENV: z.string().optional(),
     NEXT_PHASE: z.string().optional(),
+    // Runtime do Next.js ("nodejs"/"edge") e release opcional do Sentry.
+    NEXT_RUNTIME: z.string().optional(),
+    SENTRY_RELEASE: z.string().optional(),
     // Sentry — opcionais. Sem SENTRY_DSN o SDK fica desligado e o build passa.
     SENTRY_DSN: z.string().optional(),
     SENTRY_ORG: z.string().optional(),

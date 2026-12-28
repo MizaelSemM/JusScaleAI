@@ -9,7 +9,7 @@ Tarefas desta rodada (uma por commit, sem iniciar a Fase 5 de IA):
 - [x] 3. Separar bancos de desenvolvimento/teste e piloto; conta demo proibida no piloto.
 - [x] 4. Uploads em bucket privado com download autorizado por organização.
 - [x] 5. Rate limit compartilhado entre instâncias.
-- [ ] 6. CI, Prettier e Sentry sem dados pessoais.
+- [x] 6. CI, Prettier e Sentry sem dados pessoais.
 - [ ] 7. Documentar backup, recuperação e retenção (LGPD) e testar restauração.
 
 ## Item 3 — Ambientes e bancos
@@ -30,3 +30,9 @@ Tarefas desta rodada (uma por commit, sem iniciar a Fase 5 de IA):
 - O rate limit já era persistido no PostgreSQL (`rate_limit_counters`), com `upsert` atômico por `(scope, key_hash, window_start)`, janela fixa de 60s, HMAC-SHA256 do IP com sal rotativo diário e contadores globais compartilhados por todas as instâncias. Nenhum IP/token/resposta vai para a tabela, logs ou Sentry.
 - Adicionado caso de integração em `tests/integration/rate-limit.test.ts` que usa um `PrismaClient` independente para simular outra instância: o incremento feito por ela bloqueia a chamada seguinte do serviço, comprovando que o contador vive no Postgres e não em memória.
 - Documentado em `docs/RATE-LIMIT.md`: escopos/limites, chave HMAC, expurgo oportunista/explícito, comportamento fail-closed, requisitos de migration/segredo por instância e testes. `.env.example` aponta para o documento.
+
+## Item 6 — CI, Prettier e Sentry sem PII
+
+- CI (`.github/workflows/ci.yml`) já rodava `db:deploy`, `format:check`, `lint`, `typecheck`, `test` e `build` contra PostgreSQL local; endurecido com `permissions: contents: read`, `workflow_dispatch`, concorrência por ref e timeout de 20 min. O fluxo completo foi executado localmente como validação.
+- Prettier (`.prettierrc.json`/`.prettierignore`) ganhou `.data` no ignore para nunca varrer backups locais; `format:check` permanece no CI e na validação.
+- Sentry: removidas leituras diretas de `process.env` em `instrumentation.ts`, `sentry.server.config.ts` e `sentry.edge.config.ts`, passando por `lib/env.ts` (`NEXT_RUNTIME`/`SENTRY_RELEASE` opcionais). Testes de `sanitizeEvent`/`beforeBreadcrumb` ampliados para confirmar redação de `x-forwarded-for`, `x-real-ip`, `x-vercel-forwarded-for`, `referer` e `user-agent`, além de dados de requisição em breadcrumbs. Documentação em `docs/QUALIDADE-E-SENTRY.md`.

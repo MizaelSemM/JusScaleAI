@@ -3,6 +3,7 @@ node_modules
 out
 build
 coverage
+.data
 playwright-report
 test-results
 blob-report
