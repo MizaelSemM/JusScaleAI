@@ -232,6 +232,12 @@ Log append-only de decisões técnicas. Nunca apagar linhas; revisões são regi
 - **Prettier:** `.prettierignore` inclui `.data`; `format`/`format:check` permanecem scripts oficiais e etapa do CI.
 - **Sentry sem PII:** `instrumentation.ts`, `sentry.server.config.ts` e `sentry.edge.config.ts` passaram a ler `NEXT_RUNTIME`/`SENTRY_RELEASE` via `lib/env.ts`, sem `process.env` direto. Cobertura de sanitização ampliada em `tests/unit/sentry-sanitize.test.ts` (IPs/forwarded headers, referer, user-agent e breadcrumbs HTTP). Documentação em `docs/QUALIDADE-E-SENTRY.md`.
 
+## 28/12/2026 — Follow-up do piloto (PR, inventário e provisionamento)
+
+- **PR e CI:** fluxo normalizado na branch `027-endurecimento-piloto` com PR #12 sem merge; CI existente (PostgreSQL 17 local, migrations, formatação, lint, tipos, testes e build) passou sem alterações.
+- **Inventário Supabase somente leitura:** consultas em transação `READ ONLY`, agregadas e sem PII, distinguindo conta/organização sem marcadores de teste (potencialmente reais) de dados massivos em organizações órfãs e registros com marcadores “Teste”/“Cliente”; nenhuma limpeza executada.
+- **Pré-voo de projeto Supabase novo:** `scripts/pilot-preflight.mjs` (`npm run db:pilot-preflight`) centraliza validações fail-closed antes de migrations: arquivo `.env.pilot` sem placeholders, hosts remotos, segredos mínimos, storage completo, URL pública HTTPS, referência de projeto consistente entre banco/S3, schema `public` vazio e bucket privado (`storage.buckets.public=false`) em transação somente leitura. Documentado em `docs/PILOTO-SUPABASE.md`; endpoint S3 do template atualizado para o host direto recomendado (`https://<ref>.storage.supabase.co/storage/v1/s3`) com chaves somente no servidor.
+
 ## 28/12/2026 — Endurecimento para piloto (item 7: backup, restauração e LGPD)
 
 - **Documentação operacional:** `docs/BACKUP-E-RECUPERACAO.md` define ativos (Postgres, bucket privado e segredos), proposta de backups automáticos/PITR e dumps lógicos com retenção, procedimento de recuperação em ambiente isolado e critérios de validação; `docs/RETENCAO-LGPD.md` traz matriz de retenção proposta, controles existentes, pendências (1.3/1.4/1.5/020), fluxo de pedido de titular e resposta a incidente; `.notes/lgpd-operacao.md` resume o acompanhamento. A política de retenção permanece rascunho sujeito à revisão jurídica.

@@ -20,7 +20,8 @@
     "db:studio": "prisma studio",
     "db:target": "node scripts/db-target.mjs",
     "db:check-pilot": "node scripts/check-pilot-db.mjs",
-    "db:restore-drill": "node scripts/db-restore-drill.mjs"
+    "db:restore-drill": "node scripts/db-restore-drill.mjs",
+    "db:pilot-preflight": "node scripts/pilot-preflight.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
