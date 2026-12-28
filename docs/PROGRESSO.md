@@ -26,7 +26,7 @@ usado por eles será verificado e isolado antes da primeira execução.
 ## Itens de endurecimento em andamento
 
 1. [x] Confirmar estado atual (`tsc --noEmit`, lint e build).
-2. [ ] Git e `.gitignore` (`.env` e `.data` fora do versionamento).
+2. [x] Git e `.gitignore` (`.env` e `.data` fora do versionamento).
 3. [ ] Separar bancos de desenvolvimento/teste e piloto; impedir conta demo no piloto.
 4. [ ] Uploads em bucket privado com download autorizado por organização.
 5. [ ] Rate limit compartilhado entre instâncias.
