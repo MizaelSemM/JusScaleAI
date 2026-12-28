@@ -10,7 +10,7 @@ Tarefas desta rodada (uma por commit, sem iniciar a Fase 5 de IA):
 - [x] 4. Uploads em bucket privado com download autorizado por organização.
 - [x] 5. Rate limit compartilhado entre instâncias.
 - [x] 6. CI, Prettier e Sentry sem dados pessoais.
-- [ ] 7. Documentar backup, recuperação e retenção (LGPD) e testar restauração.
+- [x] 7. Documentar backup, recuperação e retenção (LGPD) e testar restauração.
 
 ## Item 3 — Ambientes e bancos
 
@@ -36,3 +36,10 @@ Tarefas desta rodada (uma por commit, sem iniciar a Fase 5 de IA):
 - CI (`.github/workflows/ci.yml`) já rodava `db:deploy`, `format:check`, `lint`, `typecheck`, `test` e `build` contra PostgreSQL local; endurecido com `permissions: contents: read`, `workflow_dispatch`, concorrência por ref e timeout de 20 min. O fluxo completo foi executado localmente como validação.
 - Prettier (`.prettierrc.json`/`.prettierignore`) ganhou `.data` no ignore para nunca varrer backups locais; `format:check` permanece no CI e na validação.
 - Sentry: removidas leituras diretas de `process.env` em `instrumentation.ts`, `sentry.server.config.ts` e `sentry.edge.config.ts`, passando por `lib/env.ts` (`NEXT_RUNTIME`/`SENTRY_RELEASE` opcionais). Testes de `sanitizeEvent`/`beforeBreadcrumb` ampliados para confirmar redação de `x-forwarded-for`, `x-real-ip`, `x-vercel-forwarded-for`, `referer` e `user-agent`, além de dados de requisição em breadcrumbs. Documentação em `docs/QUALIDADE-E-SENTRY.md`.
+
+## Item 7 — Backup, recuperação, retenção LGPD e ensaio de restauração
+
+- Documentação operacional: `docs/BACKUP-E-RECUPERACAO.md` (ativos, política de backup DB+storage, metas de RPO/RTO, procedimento de recuperação e ensaio local), `docs/RETENCAO-LGPD.md` (matriz de retenção proposta, implementado × pendências, pedido de titular e incidente) e `.notes/lgpd-operacao.md` (acompanhamento).
+- Script `scripts/db-restore-drill.mjs` + `npm run db:restore-drill`: recusa banco não local antes de qualquer conexão, faz `pg_dump --format=custom` via container Docker local, cria banco novo de verificação sem apagar nada, restaura com `pg_restore --exit-on-error` e compara tabelas, linhas, migrations e definições de triggers; grava relatório em `.data/backups/`.
+- Ensaio executado em 28/12/2026 contra `localhost:5432/jusscale`: backup de 685.504 bytes (SHA-256 `d0e755c3cbc03a90cccf3dbabd218517a3d0c6ef28a3af2703ab60c1aa218e00`), banco `jusscale_restore_verify_20261228t162513z` preservado, 16 tabelas, 17.317 linhas, 11 migrations concluídas e 4 triggers iguais à origem — **restauração verificada**. Execução com `DATABASE_URL` remota foi recusada sem conectar.
+- Pendências para dados reais: habilitar/confirmar backups automáticos/PITR do Supabase, agendar expurgos/retensão (020), validação jurídica da política (1.4) e ensaio de restauração no ambiente de piloto antes de dados reais.
