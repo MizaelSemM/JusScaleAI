@@ -280,8 +280,11 @@ describe("rate limit distribuído — Postgres real", () => {
     trackedKeyHashes.add(expiredKeyHash);
     trackedKeyHashes.add(activeKeyHash);
 
-    const expiredWindowStart = new Date("2000-01-01T00:00:00.000Z");
-    const activeWindowStart = new Date("2099-12-22T12:00:00.000Z");
+    // Datas futuras relativas aos demais testes (2099-12-21) para que o expurgo
+    // oportunista executado em paralelo por outros arquivos não remova a linha
+    // expirada antes do expurgo explícito deste teste.
+    const expiredWindowStart = new Date("2099-12-22T00:00:00.000Z");
+    const activeWindowStart = new Date("2099-12-23T12:00:00.000Z");
 
     await prismaBase.rateLimitCounter.createMany({
       data: [
@@ -290,20 +293,20 @@ describe("rate limit distribuído — Postgres real", () => {
           keyHash: expiredKeyHash,
           windowStart: expiredWindowStart,
           count: 5,
-          expiresAt: new Date("2000-01-01T00:01:00.000Z"),
+          expiresAt: new Date("2099-12-22T00:01:00.000Z"),
         },
         {
           scope: "token_read",
           keyHash: activeKeyHash,
           windowStart: activeWindowStart,
           count: 5,
-          expiresAt: new Date("2099-12-22T12:01:00.000Z"),
+          expiresAt: new Date("2099-12-23T12:01:00.000Z"),
         },
       ],
     });
 
     const result = await purgeExpiredRateLimitCounters(
-      new Date("2001-01-01T00:00:00.000Z"),
+      new Date("2099-12-22T12:00:00.000Z"),
     );
 
     expect(result.deleted).toBeGreaterThanOrEqual(1);
