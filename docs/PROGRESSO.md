@@ -28,7 +28,7 @@ usado por eles será verificado e isolado antes da primeira execução.
 1. [x] Confirmar estado atual (`tsc --noEmit`, lint e build).
 2. [x] Git e `.gitignore` (`.env` e `.data` fora do versionamento).
 3. [x] Separar bancos de desenvolvimento/teste e piloto; impedir conta demo no piloto.
-4. [ ] Uploads em bucket privado com download autorizado por organização.
+4. [x] Uploads em bucket privado com download autorizado por organização.
 5. [ ] Rate limit compartilhado entre instâncias.
 6. [ ] CI (tipos, lint, testes, build), Prettier e Sentry sem dados pessoais.
 7. [ ] Documentar backup, recuperação e retenção (LGPD) e testar restauração.

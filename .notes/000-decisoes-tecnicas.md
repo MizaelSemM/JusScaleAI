@@ -214,3 +214,9 @@ Log append-only de decisões técnicas. Nunca apagar linhas; revisões são regi
 - **Separação de ambientes:** desenvolvimento/testes usam somente o PostgreSQL local (`DATABASE_URL`/`DIRECT_URL` para `jusscale` e `E2E_DATABASE_URL` para `jusscale_e2e`); o piloto/produção fica em `.env.pilot` (ignorado) ou no provedor, com template `.env.pilot.example`. O `.env` local foi trocado para o banco local, removendo o risco de testes/seed atingirem o Supabase.
 - **Guardas fail-closed:** `lib/database-target.ts` extrai a identidade `host:porta/banco` sem credenciais; `tests/helpers/vitest-global-setup.ts` (globalSetup do Vitest) e `prisma/seed.ts` recusam qualquer banco cujo host não seja local. O seed permanece sem dados e nunca cria conta demo.
 - **Verificação do piloto:** `npm run db:check-pilot` abre conexão somente leitura no `.env.pilot` (ou `PILOT_ENV_FILE`) e falha se houver usuário/organização com “demo” ou resíduos `@e2e.jusscale.test`/`[E2E]`. `npm run db:target` mostra o alvo efetivo e o de piloto sem senha.
+
+## 28/12/2026 — Endurecimento para piloto (item 4: storage privado)
+
+- **Produção fail-fast:** `lib/env.ts` passa a exigir as cinco variáveis `STORAGE_S3_*` em runtime de produção (fora de `NEXT_PHASE=phase-production-build` e do E2E local isolado com `E2E_FILE_STORAGE=1`), evitando subir a aplicação sem bucket privado. Adapter S3 já existente mantido: bucket privado, SigV4 nativo, upload pré-assinado 300s e download pré-assinado <= 60s com `attachment`.
+- **Documentação operacional:** criado `docs/STORAGE-PRIVADO.md` com criação do bucket privado, CORS de upload, fluxo de pré-registro/finalização/expurgo e autorização de download por organização via `withSession()` + `tenantDb()` + auditoria sem PII.
+- **Validação:** `tests/unit/env.test.ts` atualizado para a exigência de storage em produção; suíte completa executada contra Postgres local.
